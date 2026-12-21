@@ -11,5 +11,8 @@ fun main(args: Array<String>) {
         else { "Ambient svet configurator started" }
     }
 
+    // todo: добавить режимы работы:
+    // 1) рендеринг доминантных цветов из захваченных областей (как сейчас)
+    // 2) рендеринг захваченного обработанного аудиосигнала (цветомузыка)
     CaptureConfigFrame()
 }
