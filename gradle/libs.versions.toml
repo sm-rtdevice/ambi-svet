@@ -1,18 +1,20 @@
 [versions]
+# jdk
+jdk = "25"
 # kotlin
-kotlin = "2.2.21"
+kotlin = "2.5.0"
 # coroutines
-kotlinx-coroutines-core = "1.10.2"
+kotlinx-coroutines-core = "1.11.0"
 # logging
-kotlin-logging-jvm ="7.0.13"
-logback-classic = "1.5.21"
+kotlin-logging-jvm = "8.0.7"
+logback-classic = "1.6.10"
 # mapper
-jackson-databind = "2.18.0"
+jackson-databind = "2.23.1"
 # COM-port
 jssc = "2.10.2"
 jtransforms = "3.2"
 # test
-junit-jupiter = "5.11.2"
+junit = "6.1.3"
 
 [libraries]
 # kotlin
@@ -28,8 +30,9 @@ jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", ver
 jssc = { module = "io.github.java-native:jssc", version.ref = "jssc" }
 jtransforms = { module = "com.github.wendykierp:JTransforms", version.ref = "jtransforms" }
 # test
-junit-jupiter-api = { group = "org.junit.jupiter", name = "junit-jupiter-api", version.ref = "junit-jupiter" }
-junit-jupiter-engine = { group = "org.junit.jupiter", name = "junit-jupiter-engine", version.ref = "junit-jupiter" }
+junit-jupiter-api = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "junit" }
+junit-jupiter-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit" }
 
 [plugins]
-kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin"}
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

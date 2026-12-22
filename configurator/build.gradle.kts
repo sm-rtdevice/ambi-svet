@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-
 group = "com.svet"
 version = "0.0.1"
 description = "Application for configuring config capture regions"
@@ -9,17 +7,18 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
 }
 
+kotlin {
+    jvmToolchain(libs.versions.jdk.get().toInt())
+    compilerOptions {
+        freeCompilerArgs.add("-Xjsr305=strict")
+    }
+}
+
 dependencies {
     implementation(project(":core"))
 
     implementation(libs.kotlin.logging.jvm)
     implementation(libs.logback.classic)
-}
-
-val compileKotlin: KotlinCompile by tasks
-compileKotlin.compilerOptions {
-    freeCompilerArgs.add("-Xjsr305=strict")
-    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
 }
 
 tasks.jar {
