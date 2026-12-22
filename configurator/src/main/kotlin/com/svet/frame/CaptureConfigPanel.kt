@@ -2,7 +2,7 @@ package com.svet.frame
 
 import com.svet.capture.CaptureScreen
 import com.svet.config.SvetConfig
-import com.svet.processor.ImageProcessorUtils
+import java.awt.AlphaComposite
 import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.Dimension
@@ -12,7 +12,9 @@ import java.awt.event.ActionEvent
 import java.awt.event.ActionListener
 import java.awt.image.BufferedImage
 import javax.swing.JPanel
+import javax.swing.SwingUtilities
 import javax.swing.Timer
+import kotlin.math.ceil
 
 class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
 
@@ -22,21 +24,69 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
     val timer: Timer = Timer(16, this)
     private var fpsTime = System.currentTimeMillis()
 
+    private var colors: List<Color> = emptyList()
+    private var backBuffer: BufferedImage? = null
+
     init {
         this.preferredSize = Dimension(640, 480)
+        this.isOpaque = false
         timer.start()
     }
 
     override fun actionPerformed(e: ActionEvent?) {
         if (e?.source == timer) {
-            repaint()
+            // захват до перерисовки: окно не остаётся пустым, пока делается снимок экрана
+            val captureTime = System.currentTimeMillis()
+            colors = captureScreen.getRegionsCaptureColors(captureScreen.capture(), captureConfig)
+            print("\rcapture time: ${System.currentTimeMillis() - captureTime} ms. ")
+            // перерисовывается всё окно, а не панель: так Swing не стирает его перед кадром
+            SwingUtilities.getWindowAncestor(this)?.repaint()
         }
     }
 
     override fun paint(graphics: Graphics) {
+        if (colors.isEmpty()) return
+
         val repaintTime = System.currentTimeMillis()
 
-        val g2D = graphics as Graphics2D
+        val screenGraphics = graphics.create() as Graphics2D
+
+        // масштаб экрана (2.0 на Retina), чтобы линии и цифры оставались чёткими
+        val scale = screenGraphics.transform.scaleX
+        val frame = renderFrame(scale)
+
+        // Src заменяет содержимое окна целиком, вместе с прозрачностью
+        screenGraphics.composite = AlphaComposite.Src
+        screenGraphics.drawImage(frame, 0, 0, width, height, null)
+        screenGraphics.dispose()
+
+        val elapsedTime = System.currentTimeMillis() - repaintTime
+        print("repaint time: $elapsedTime ms. FPS: ${1000L / maxOf(1L, System.currentTimeMillis() - fpsTime)}")
+
+        fpsTime = System.currentTimeMillis()
+    }
+
+    private fun renderFrame(scale: Double): BufferedImage {
+        val bufferWidth = ceil(width * scale).toInt()
+        val bufferHeight = ceil(height * scale).toInt()
+
+        val buffer = backBuffer
+            ?.takeIf { it.width == bufferWidth && it.height == bufferHeight }
+            ?: BufferedImage(bufferWidth, bufferHeight, BufferedImage.TYPE_INT_ARGB_PRE).also { backBuffer = it }
+
+        val g2D = buffer.createGraphics()
+
+        // стираем предыдущий кадр до полной прозрачности
+        g2D.composite = AlphaComposite.Clear
+        g2D.fillRect(0, 0, bufferWidth, bufferHeight)
+        g2D.composite = AlphaComposite.SrcOver
+
+        g2D.scale(scale, scale)
+        g2D.font = font
+
+        // области захвата заданы в координатах экрана, а окно может начинаться не с (0, 0)
+        val origin = locationOnScreen
+        g2D.translate(-origin.x, -origin.y)
 
         g2D.paint = Color.RED
         drawGridLines(g2D)
@@ -44,10 +94,8 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
         g2D.paint = Color.BLACK
         drawCaptureColoredRegions(g2D)
 
-        val elapsedTime = System.currentTimeMillis() - repaintTime
-        print("\rrepaint time: $elapsedTime ms. FPS: ${1000L / (System.currentTimeMillis() - fpsTime)}")
-
-        fpsTime = System.currentTimeMillis()
+        g2D.dispose()
+        return buffer
     }
 
     private fun drawGridLines(g2D: Graphics2D) {
@@ -58,7 +106,7 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
     }
 
     private fun drawCaptureColoredRegion(
-        g2D: Graphics2D, colors: List<Color>, offset: Int, areaNumLeds: Int,
+        g2D: Graphics2D, offset: Int, areaNumLeds: Int,
         ox: Int, oy: Int,
         lx1: Int, ly1: Int, lx2: Int, ly2: Int
     ) {
@@ -85,23 +133,20 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
             )
 
             // усредненный цвет
-            g2D.drawImage(
-                ImageProcessorUtils.createMonotonousImage(
-                    captureConfig.captureRegionWidth,
-                    captureConfig.captureRegionHeight,
-                    BufferedImage.TYPE_3BYTE_BGR,
-                    colors[ledNumber]
-                ),
+            g2D.paint = colors[ledNumber]
+            g2D.fillRect(
                 captureConfig.positions[ledNumber].x + ox,
                 captureConfig.positions[ledNumber].y + oy,
-                this
+                captureConfig.captureRegionWidth,
+                captureConfig.captureRegionHeight
             )
 
             // номер области захвата
             val ledNumberStr = (ledNumber).toString()
-            graphics.drawString(
+            g2D.paint = foreground
+            g2D.drawString(
                 ledNumberStr,
-                captureConfig.positions[ledNumber].x - captureConfig.border + ox + captureConfig.captureRegionWidth / 2 - graphics.fontMetrics.stringWidth(ledNumberStr) / 2,
+                captureConfig.positions[ledNumber].x - captureConfig.border + ox + captureConfig.captureRegionWidth / 2 - g2D.fontMetrics.stringWidth(ledNumberStr) / 2,
                 captureConfig.positions[ledNumber].y - captureConfig.border + oy + captureConfig.captureRegionHeight / 2 + verticalFontAlignCorrection
             )
 
@@ -117,8 +162,6 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
     }
 
     private fun drawCaptureColoredRegions(g2D: Graphics2D) {
-        val colors = captureScreen.getRegionsCaptureColors(captureScreen.capture(), captureConfig)
-
         g2D.stroke = BasicStroke(captureConfig.border.toFloat())
 
         val ox = captureConfig.captureRegionWidth + captureConfig.section
@@ -130,7 +173,7 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
         // области захвата снизу слева
         var offset = 0
         drawCaptureColoredRegion(
-            g2D, colors, offset, captureConfig.bottomCountL,
+            g2D, offset, captureConfig.bottomCountL,
             0, oy * (-1),
             vLineX, captureConfig.border * (-1), vLineX, captureConfig.section * (-1)
         )
@@ -138,7 +181,7 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
         // области захвата слева
         offset += captureConfig.bottomCountL
         drawCaptureColoredRegion(
-            g2D, colors, offset, captureConfig.leftCount,
+            g2D, offset, captureConfig.leftCount,
             ox, 0,
             captureConfig.captureRegionWidth, hLineY, captureConfig.captureRegionWidth + captureConfig.section - captureConfig.border, hLineY
         )
@@ -146,7 +189,7 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
         // области захвата сверху
         offset += captureConfig.leftCount
         drawCaptureColoredRegion(
-            g2D, colors, offset, captureConfig.topCount,
+            g2D, offset, captureConfig.topCount,
             0, oy,
             vLineX, captureConfig.captureRegionHeight, vLineX, captureConfig.section + captureConfig.captureRegionHeight - captureConfig.border
         )
@@ -154,7 +197,7 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
         // области захвата справа
         offset += captureConfig.topCount
         drawCaptureColoredRegion(
-            g2D, colors, offset, captureConfig.rightCount,
+            g2D, offset, captureConfig.rightCount,
             ox * (-1), 0,
             (captureConfig.border) * (-1), hLineY, captureConfig.section * (-1), hLineY
         )
@@ -162,7 +205,7 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
         // области захвата снизу справа
         offset += captureConfig.rightCount
         drawCaptureColoredRegion(
-            g2D, colors, offset, captureConfig.bottomCountR, 0, oy * (-1),
+            g2D, offset, captureConfig.bottomCountR, 0, oy * (-1),
             vLineX, captureConfig.border * (-1), vLineX, captureConfig.section * (-1)
         )
     }

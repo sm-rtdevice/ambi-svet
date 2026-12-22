@@ -2,6 +2,9 @@ package com.svet.frame
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.awt.Color
+import java.awt.Graphics
+import java.awt.Rectangle
+import java.awt.Toolkit
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
 import javax.swing.JFrame
@@ -14,14 +17,16 @@ class CaptureConfigFrame internal constructor() : JFrame("Press ESC to exit") {
 
     init {
         defaultCloseOperation = EXIT_ON_CLOSE
-        this.extendedState = MAXIMIZED_BOTH
         this.isUndecorated = true
-        this.add(panel)
-//        pack()
-//        this.setLocation(0, 0)
-//        this.setSize(1920, 1800)
+        // панель вместо стандартной contentPane, чтобы под ней не рисовался непрозрачный фон
+        this.contentPane = panel
+        // тень прозрачного окна на macOS оставляет следы нарисованного
+        rootPane.putClientProperty("Window.shadow", false)
 
-        setLocationRelativeTo(null)
+        // окно на весь основной экран; если ОС сместит его из-за строки меню или панели задач,
+        // панель компенсирует смещение при рисовании
+        this.bounds = Rectangle(Toolkit.getDefaultToolkit().screenSize)
+
 //        this.background = Color.DARK_GRAY
         this.background = Color(0, 0, 0, 0)
 //        this.opacity = 0.5f
@@ -37,6 +42,12 @@ class CaptureConfigFrame internal constructor() : JFrame("Press ESC to exit") {
             }
         })
 
+    }
+
+    // super.paint не вызывается намеренно: он стирает прозрачное окно прямо на экране (мерцание на macOS),
+    // а панель сама заменяет всё содержимое окна готовым кадром
+    override fun paint(graphics: Graphics) {
+        panel.paint(graphics)
     }
 
 }
