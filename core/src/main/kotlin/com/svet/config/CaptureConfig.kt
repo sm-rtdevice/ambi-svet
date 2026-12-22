@@ -50,6 +50,32 @@ class CaptureConfig {
 
     fun dataLen() = ledsCount * 3
 
+    /**
+     * Пересчитывает области захвата под фактическое разрешение экрана.
+     *
+     * @param screenWidth ширина экрана
+     * @param screenHeight высота экрана
+     **/
+    fun adaptTo(screenWidth: Int, screenHeight: Int) {
+        if (screenWidth == width && screenHeight == height) return
+
+        log.info { "Scale capture regions from ${width}x$height to ${screenWidth}x$screenHeight" }
+        for (position in positions) {
+            position.x = position.x * screenWidth / width
+            position.y = position.y * screenHeight / height
+        }
+        width = screenWidth
+        height = screenHeight
+        fitPositionsToScreen()
+    }
+
+    private fun fitPositionsToScreen() {
+        for (position in positions) {
+            position.x = position.x.coerceIn(0, width - captureRegionWidth)
+            position.y = position.y.coerceIn(0, height - captureRegionHeight)
+        }
+    }
+
     private fun defaultConfig() {
         outputDirection = OutputDirection.CLOCKWISE
 
@@ -108,6 +134,9 @@ class CaptureConfig {
             val y = height - captureRegionHeight
             positions.add(Position(x, y))
         }
+
+        // на экранах уже 1600 пикселей крайние области выходят за границу
+        fitPositionsToScreen()
     }
 
     data class Position(
@@ -116,9 +145,11 @@ class CaptureConfig {
     )
 
     companion object {
-        fun defaultConfig(): CaptureConfig {
-            log.debug { "Create default configuration" }
+        fun defaultConfig(screenWidth: Int = 1920, screenHeight: Int = 1080): CaptureConfig {
+            log.debug { "Create default configuration for ${screenWidth}x$screenHeight" }
             val result = CaptureConfig()
+            result.width = screenWidth
+            result.height = screenHeight
             result.defaultConfig()
             return result
         }

@@ -1,6 +1,7 @@
 package com.svet.config
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import java.awt.Toolkit
 import java.nio.file.Files
 import java.nio.file.Paths
 
@@ -33,10 +34,12 @@ object SvetConfig {
 
     fun captureConfig(): CaptureConfig {
         log.debug { "Loading capture configuration..." }
+        val screenSize = Toolkit.getDefaultToolkit().screenSize
         val config = ConfigHelper.load(
             resolveConfigFileName(CAPTURE_CONFIG_FILE_NAME),
             CaptureConfig::class.java
-        ) ?: CaptureConfig.defaultConfig()
+        )?.apply { adaptTo(screenSize.width, screenSize.height) }
+            ?: CaptureConfig.defaultConfig(screenSize.width, screenSize.height)
 
         if (config.positions.isEmpty()) {
             log.warn { "Capture regions configuration was not loaded" }
@@ -52,7 +55,7 @@ object SvetConfig {
     }
 
     private fun resolveConfigFileName(fileName: String): String {
-        return CONFIG_DIRECTORY + "\\" + fileName
+        return Paths.get(CONFIG_DIRECTORY, fileName).toString()
     }
 
 }
