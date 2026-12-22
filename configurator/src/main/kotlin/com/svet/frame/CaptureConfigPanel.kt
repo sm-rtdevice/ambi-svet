@@ -23,6 +23,7 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
     private val captureScreen = CaptureScreen()
     val timer: Timer = Timer(16, this)
     private var fpsTime = System.currentTimeMillis()
+    private var captureTime = 0L
 
     private var colors: List<Color> = emptyList()
     private var backBuffer: BufferedImage? = null
@@ -36,9 +37,9 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
     override fun actionPerformed(e: ActionEvent?) {
         if (e?.source == timer) {
             // захват до перерисовки: окно не остаётся пустым, пока делается снимок экрана
-            val captureTime = System.currentTimeMillis()
+            val captureStart = System.currentTimeMillis()
             colors = captureScreen.getRegionsCaptureColors(captureScreen.capture(), captureConfig)
-            print("\rcapture time: ${System.currentTimeMillis() - captureTime} ms. ")
+            captureTime = System.currentTimeMillis() - captureStart
             // перерисовывается всё окно, а не панель: так Swing не стирает его перед кадром
             SwingUtilities.getWindowAncestor(this)?.repaint()
         }
@@ -60,10 +61,17 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
         screenGraphics.drawImage(frame, 0, 0, width, height, null)
         screenGraphics.dispose()
 
-        val elapsedTime = System.currentTimeMillis() - repaintTime
-        print("repaint time: $elapsedTime ms. FPS: ${1000L / maxOf(1L, System.currentTimeMillis() - fpsTime)}")
+        printStats(System.currentTimeMillis() - repaintTime)
+    }
 
-        fpsTime = System.currentTimeMillis()
+    // все показатели одной строкой, чтобы надписи не перетирали друг друга
+    private fun printStats(repaintTime: Long) {
+        val now = System.currentTimeMillis()
+        val fps = 1000L / maxOf(1L, now - fpsTime)
+        fpsTime = now
+
+        // padEnd стирает хвост предыдущей, более длинной строки
+        print("\rcapture: $captureTime ms | repaint: $repaintTime ms | FPS: $fps".padEnd(60))
     }
 
     private fun renderFrame(scale: Double): BufferedImage {
