@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /**
- * Отладка звукового тракта: выводит уровни частотных полос в консоль до нажатия Enter.
+ * Отладка звукового тракта: выводит уровни частотных полос (0..99) одной строкой до нажатия Enter.
  */
 fun main() {
     val capturer = AudioCapturer()
@@ -14,11 +14,14 @@ fun main() {
     val samples = DoubleArray(capturer.sampleCount)
     capturer.open()
 
+    println("Bands, Hz: ${AudioAnalyzer.bands.joinToString(" ")}")
+
     val running = AtomicBoolean(true)
     val worker = thread(name = "audio-analyzer") {
         while (running.get()) {
             if (capturer.read(samples)) {
-                println(analyzer.analyze(samples).joinToString(", "))
+                val levels = analyzer.analyze(samples)
+                print("\r" + levels.joinToString(" ") { (it * 99).toInt().toString().padStart(2) })
             }
         }
     }
