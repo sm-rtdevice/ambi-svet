@@ -1,7 +1,8 @@
 package com.svet.frame
 
-import com.svet.capture.CaptureScreen
 import com.svet.config.SvetConfig
+import com.svet.engine.AmbilightEngine
+import com.svet.source.ScreenCapturer
 import java.awt.AlphaComposite
 import java.awt.BasicStroke
 import java.awt.Color
@@ -20,12 +21,14 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
 
     private val captureConfig = SvetConfig.captureConfig()
     private val verticalFontAlignCorrection = 3
-    private val captureScreen = CaptureScreen()
+    private val capturer = ScreenCapturer()
+    private val engine = AmbilightEngine(captureConfig)
     val timer: Timer = Timer(16, this)
     private var fpsTime = System.currentTimeMillis()
     private var captureTime = 0L
 
-    private var colors: List<Color> = emptyList()
+    private val colors = IntArray(captureConfig.positions.size)
+    private var hasColors = false
     private var backBuffer: BufferedImage? = null
 
     init {
@@ -38,7 +41,8 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
         if (e?.source == timer) {
             // захват до перерисовки: окно не остаётся пустым, пока делается снимок экрана
             val captureStart = System.currentTimeMillis()
-            colors = captureScreen.getRegionsCaptureColors(captureScreen.capture(), captureConfig)
+            engine.process(capturer.capture(), colors)
+            hasColors = true
             captureTime = System.currentTimeMillis() - captureStart
             // перерисовывается всё окно, а не панель: так Swing не стирает его перед кадром
             SwingUtilities.getWindowAncestor(this)?.repaint()
@@ -46,7 +50,7 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
     }
 
     override fun paint(graphics: Graphics) {
-        if (colors.isEmpty()) return
+        if (!hasColors) return
 
         val repaintTime = System.currentTimeMillis()
 
@@ -141,7 +145,7 @@ class CaptureConfigPanel internal constructor() : JPanel(), ActionListener {
             )
 
             // усредненный цвет
-            g2D.paint = colors[ledNumber]
+            g2D.paint = Color(colors[ledNumber])
             g2D.fillRect(
                 captureConfig.positions[ledNumber].x + ox,
                 captureConfig.positions[ledNumber].y + oy,
