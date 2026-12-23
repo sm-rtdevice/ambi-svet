@@ -19,13 +19,17 @@ private val log = KotlinLogging.logger {}
  * @param ledsCount количество светодиодов
  * @param postProcessor обработка перед выводом
  * @param fps частота кадров
+ * @param onStats получает раз в секунду количество отправленных и созданных кадров
  */
 class OutputPipeline(
     private val generator: FrameGenerator,
     private val transport: LedTransport,
     ledsCount: Int,
     private val postProcessor: PostProcessor = PostProcessor(ledsCount),
-    private val fps: Int = DEFAULT_FPS
+    private val fps: Int = DEFAULT_FPS,
+    private val onStats: (sent: Int, generated: Int) -> Unit = { sent, generated ->
+        print("\rsent: $sent fps | generated: $generated fps".padEnd(60))
+    }
 ) {
 
     private val frameBuffer = FrameBuffer(ledsCount)
@@ -61,7 +65,7 @@ class OutputPipeline(
 
                 if (System.nanoTime() - statsTime >= NANOS_PER_SECOND) {
                     val produced = producedCount
-                    print("\rsent: $sentCount fps | generated: ${produced - lastProducedCount} fps".padEnd(60))
+                    onStats(sentCount, produced - lastProducedCount)
                     lastProducedCount = produced
                     sentCount = 0
                     statsTime = System.nanoTime()

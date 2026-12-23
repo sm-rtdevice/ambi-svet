@@ -5,13 +5,15 @@ import com.svet.source.AudioCapturer
 /**
  * Цветомузыка: микрофон -> [AudioAnalyzer] -> [SpectrumVisualizer].
  *
+ * [close] освобождает микрофон, вызывать после остановки конвейера.
+ *
  * @param capturer открытый источник звука
  * @param ledsCount количество светодиодов
  */
 class ColorMusicGenerator(
     private val capturer: AudioCapturer,
     ledsCount: Int
-) : FrameGenerator {
+) : FrameGenerator, AutoCloseable {
 
     private val analyzer = AudioAnalyzer(capturer.sampleCount)
     private val visualizer = SpectrumVisualizer(ledsCount)
@@ -26,5 +28,9 @@ class ColorMusicGenerator(
             levels = analyzer.analyze(samples)
         }
         visualizer.render(levels, frame)
+    }
+
+    override fun close() {
+        capturer.close()
     }
 }

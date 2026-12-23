@@ -4,6 +4,7 @@ import com.svet.cmd.AdaPacket
 import com.svet.config.CaptureConfig
 import com.svet.config.SvetConfig
 import com.svet.engine.BlinkGenerator
+import com.svet.engine.ColorMusicGenerator
 import com.svet.engine.FrameGenerator
 import com.svet.engine.GradientGenerator
 import com.svet.engine.RandomColorGenerator
@@ -26,6 +27,7 @@ import com.svet.enums.ProgramMode.SET_STARTUP_MODE
 import com.svet.enums.ProgramMode.TEST_LEDS
 import com.svet.enums.ProgramMode.TEST_MODE
 import com.svet.pipeline.OutputPipeline
+import com.svet.source.AudioCapturer
 import com.svet.source.ScreenCapturer
 import com.svet.transport.SerialLedTransport
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -60,7 +62,10 @@ class Svet {
             SET_SOLID_COLOR -> setSolidColor(args, captureConfig)
             SET_STARTUP_MODE -> setStartupMode(args, captureConfig)
             EXIT_PROGRAM, DISCONNECT -> exitProcess(ExitStatus.OK.status)
-            AUDIO_CAPTURE, INIT, CONNECT, RECONNECT, TEST_MODE -> {
+            AUDIO_CAPTURE -> runPipeline(captureConfig.ledsCount) {
+                ColorMusicGenerator(AudioCapturer().apply { open() }, captureConfig.ledsCount)
+            }
+            INIT, CONNECT, RECONNECT, TEST_MODE -> {
                 log.warn { "Command not supported yet" }
                 exitProcess(ExitStatus.NOT_SUPPORTED.status)
             }
@@ -81,6 +86,7 @@ class Svet {
                 pipeline.stop()
                 transport.sendBlack()
                 transport.close()
+                (generator as? AutoCloseable)?.close()
             }
         }
         // SIGINT (Ctrl+C) и SIGTERM

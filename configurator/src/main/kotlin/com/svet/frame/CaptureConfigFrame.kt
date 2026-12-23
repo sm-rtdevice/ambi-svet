@@ -7,13 +7,22 @@ import java.awt.Rectangle
 import java.awt.Toolkit
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
+import java.awt.event.WindowAdapter
+import java.awt.event.WindowEvent
 import javax.swing.JFrame
 
 private val log = KotlinLogging.logger {}
 
-class CaptureConfigFrame internal constructor() : JFrame("Press ESC to exit") {
-
-    private var panel: CaptureConfigPanel = CaptureConfigPanel()
+/**
+ * Окно предпросмотра на весь основной экран, закрывается по ESC.
+ *
+ * @param panel панель, рисующая кадр
+ * @param onClose вызывается после закрытия окна
+ */
+class CaptureConfigFrame internal constructor(
+    private val panel: CaptureConfigPanel,
+    onClose: () -> Unit
+) : JFrame("Press ESC to exit") {
 
     init {
         defaultCloseOperation = EXIT_ON_CLOSE
@@ -27,21 +36,23 @@ class CaptureConfigFrame internal constructor() : JFrame("Press ESC to exit") {
         // панель компенсирует смещение при рисовании
         this.bounds = Rectangle(Toolkit.getDefaultToolkit().screenSize)
 
-//        this.background = Color.DARK_GRAY
         this.background = Color(0, 0, 0, 0)
-//        this.opacity = 0.5f
         this.isVisible = true
 
         addKeyListener(object : KeyAdapter() {
             override fun keyPressed(evt: KeyEvent) {
                 if (evt.keyCode == KeyEvent.VK_ESCAPE) {
                     log.info { "close frame" }
-                    panel.timer.stop()
-                    dispose() // exitProcess(0)
+                    dispose()
                 }
             }
         })
 
+        addWindowListener(object : WindowAdapter() {
+            override fun windowClosed(e: WindowEvent?) {
+                onClose()
+            }
+        })
     }
 
     // super.paint не вызывается намеренно: он стирает прозрачное окно прямо на экране (мерцание на macOS),
