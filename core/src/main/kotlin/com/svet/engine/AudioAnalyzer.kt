@@ -22,11 +22,18 @@ import kotlin.math.min
  *
  * @param hopSize количество новых отсчётов на один вызов [analyze]; окно вдвое больше и равно степени двойки
  * @param windowFunction оконная функция по размеру окна, например [AudioProcessor.initHannWindow]
+ * @param sensitivityDb дополнительный подъём уровней полос, дБ: больше - чувствительнее
+ * @property inputLevelDb уровень последнего блока с микрофона, dBFS (до усиления)
  */
 class AudioAnalyzer(
     private val hopSize: Int,
-    windowFunction: (Int) -> DoubleArray = AudioProcessor::initHammingWindow
+    windowFunction: (Int) -> DoubleArray = AudioProcessor::initHammingWindow,
+    private val sensitivityDb: Double = 0.0
 ) {
+
+    @Volatile
+    var inputLevelDb = 0.0
+        private set
 
     private val windowSize = hopSize * 2
     private val window = windowFunction(windowSize)
@@ -64,6 +71,7 @@ class AudioAnalyzer(
         samples.copyInto(history, windowSize - hopSize, 0, hopSize)
 
         val inputDb = AudioProcessor.toDecibels(samples)
+        inputLevelDb = inputDb
         // в тишине усиление не растёт, иначе AGC поднимает шум микрофона
         val agcGain =
             if (inputDb < GATE_THRESHOLD_DB) AudioProcessor.toGain(state.agc.gainDb)
@@ -83,7 +91,7 @@ class AudioAnalyzer(
                 val im = fftData[2 * k + 1] * amplitudeScale
                 power += re * re + im * im
             }
-            val bandDb = 10 * log10(power + 1e-12) + tiltDb[i]
+            val bandDb = 10 * log10(power + 1e-12) + tiltDb[i] + sensitivityDb
             val target = ((bandDb - FLOOR_DB) / (CEIL_DB - FLOOR_DB)).coerceIn(0.0, 1.0).toFloat()
             val alpha = if (target > levels[i]) EMA_ATTACK else EMA_RELEASE
             levels[i] += (target - levels[i]) * alpha.toFloat()

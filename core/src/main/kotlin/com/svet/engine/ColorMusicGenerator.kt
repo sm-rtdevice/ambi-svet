@@ -9,18 +9,24 @@ import com.svet.source.AudioCapturer
  *
  * @param capturer открытый источник звука
  * @param ledsCount количество светодиодов
+ * @param sensitivityDb дополнительная чувствительность, дБ
+ * @property inputLevelDb уровень сигнала с микрофона, dBFS
  */
 class ColorMusicGenerator(
     private val capturer: AudioCapturer,
-    ledsCount: Int
+    ledsCount: Int,
+    sensitivityDb: Double = 0.0
 ) : FrameGenerator, AutoCloseable {
 
-    private val analyzer = AudioAnalyzer(capturer.sampleCount)
+    private val analyzer = AudioAnalyzer(capturer.sampleCount, sensitivityDb = sensitivityDb)
     private val visualizer = SpectrumVisualizer(ledsCount)
     private val samples = DoubleArray(capturer.sampleCount)
     private var levels = FloatArray(AudioAnalyzer.bands.size)
 
     override val name = "Color music"
+
+    val inputLevelDb: Double
+        get() = analyzer.inputLevelDb
 
     override fun generate(frame: IntArray) {
         // разбираются все накопленные блоки, иначе задержка растёт: звук идёт чаще, чем кадры

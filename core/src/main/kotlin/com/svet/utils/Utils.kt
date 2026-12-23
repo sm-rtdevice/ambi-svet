@@ -32,7 +32,7 @@ object Utils {
      * @return контрольный байт
      **/
     fun getChk(hi: Byte, lo: Byte, salt: Byte = 0x55): Byte {
-        return (hi xor lo xor salt).toByte()
+        return (hi xor lo xor salt)
     }
 
     fun hiLoChk(dataLen: Int): Triple<Byte, Byte, Byte> {

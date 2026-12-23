@@ -23,7 +23,7 @@ object FilterConst {
     const val SAMPLE_RATE = 44100.0
 
     const val FLOOR_DB = -60.0
-    const val CEIL_DB = -10.0
+    const val CEIL_DB = -25.0
     const val HIGH_TILT_DB_PER_OCTAVE = 2.0
 
     const val AGC_TARGET_DB = -20.0
@@ -35,7 +35,7 @@ object FilterConst {
     const val EMA_ATTACK = 0.6
     const val EMA_RELEASE = 0.2
 
-    const val GATE_THRESHOLD_DB = -55.0
+    const val GATE_THRESHOLD_DB = -60.0
     const val GATE_RANGE_DB = 40.0
     const val GATE_ATTACK = 0.3
     const val GATE_RELEASE = 0.05

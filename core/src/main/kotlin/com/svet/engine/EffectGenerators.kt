@@ -48,7 +48,7 @@ class GradientGenerator : FrameGenerator {
     override fun generate(frame: IntArray) {
         frame.fill(colors[index])
         index += direction
-        if (index >= steps || index <= 0) {
+        if (index !in 1..<steps) {
             direction *= -1
         }
     }

@@ -22,13 +22,13 @@ class AmbilightEngine(private val config: CaptureConfig) {
         val count = regionWidth * regionHeight
 
         for (i in config.positions.indices) {
-            val position = config.positions[i]
+            (val x, val y) = config.positions[i]
             var red = 0
             var green = 0
             var blue = 0
 
-            for (y in position.y until position.y + regionHeight) {
-                val rowStart = y * screenWidth + position.x
+            for (row in y until y + regionHeight) {
+                val rowStart = row * screenWidth + x
                 for (index in rowStart until rowStart + regionWidth) {
                     val pixel = pixels[index]
                     red += (pixel shr 16) and 0xFF

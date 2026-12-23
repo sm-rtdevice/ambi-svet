@@ -13,6 +13,7 @@ import com.svet.source.AudioCapturer
 import com.svet.source.ScreenCapturer
 import io.github.oshai.kotlinlogging.KotlinLogging
 import javax.swing.SwingUtilities
+import kotlin.math.roundToInt
 import kotlin.system.exitProcess
 
 private val log = KotlinLogging.logger {}
@@ -21,7 +22,7 @@ private const val CAPTURE_MODE = "capture"
 private const val MUSIC_MODE = "music"
 
 /**
- * Отладка без ленты. Аргумент запуска: `capture` (по умолчанию) или `music`.
+ * Отладка без ленты. Аргументы запуска: `capture` (по умолчанию) или `music [чувствительность, дБ]`.
  */
 fun main(args: Array<String>) {
     log.info {
@@ -35,9 +36,11 @@ fun main(args: Array<String>) {
         exitProcess(1)
     }
 
+    val sensitivityDb = args.getOrNull(1)?.toDoubleOrNull() ?: 0.0
+
     SwingUtilities.invokeLater {
         try {
-            startPreview(mode, SvetConfig.captureConfig())
+            startPreview(mode, SvetConfig.captureConfig(), sensitivityDb)
         } catch (ex: Exception) {
             log.error(ex) { "Failed to start preview" }
             exitProcess(1)
@@ -45,12 +48,12 @@ fun main(args: Array<String>) {
     }
 }
 
-private fun startPreview(mode: String, config: CaptureConfig) {
+private fun startPreview(mode: String, config: CaptureConfig, sensitivityDb: Double) {
     val ledsCount = config.positions.size
-    val generator = TimedGenerator(
-        if (mode == MUSIC_MODE) ColorMusicGenerator(AudioCapturer().apply { open() }, ledsCount)
-        else ScreenAmbilightGenerator(ScreenCapturer(), config)
-    )
+    val music =
+        if (mode == MUSIC_MODE) ColorMusicGenerator(AudioCapturer().apply { open() }, ledsCount, sensitivityDb)
+        else null
+    val generator = TimedGenerator(music ?: ScreenAmbilightGenerator(ScreenCapturer(), config))
 
     val panel = CaptureConfigPanel(config, showCaptureRegions = mode == CAPTURE_MODE)
     val label = if (mode == MUSIC_MODE) "audio" else "capture"
@@ -60,7 +63,8 @@ private fun startPreview(mode: String, config: CaptureConfig) {
         ledsCount = ledsCount,
         onStats = { _, generated ->
             // все показатели одной строкой, чтобы надписи не перетирали друг друга
-            print("\r$label: ${generator.generateTime} ms | repaint: ${panel.repaintTime} ms | FPS: $generated".padEnd(60))
+            val input = music?.let { " | input: ${it.inputLevelDb.roundToInt()} dB" } ?: ""
+            print("\r$label: ${generator.generateTime} ms | repaint: ${panel.repaintTime} ms | FPS: $generated$input".padEnd(80))
         }
     )
 

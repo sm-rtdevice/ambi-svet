@@ -131,14 +131,14 @@ class CaptureConfigPanel internal constructor(
         for (i in 0 until areaNumLeds) {
 
             val ledNumber = i + offset
-            val position = captureConfig.positions[ledNumber]
+            (val x1 = x, val y1 = y) = captureConfig.positions[ledNumber]
 
             // вокруг области захвата
             if (showCaptureRegions) {
                 g2D.paint = Color.RED
                 g2D.drawRect(
-                    position.x - captureConfig.border,
-                    position.y - captureConfig.border,
+                    x1 - captureConfig.border,
+                    y1 - captureConfig.border,
                     captureConfig.captureRegionWidth + captureConfig.border,
                     captureConfig.captureRegionHeight + captureConfig.border
                 )
@@ -147,8 +147,8 @@ class CaptureConfigPanel internal constructor(
             // вокруг цвета светодиода
             g2D.paint = Color.green
             g2D.drawRect(
-                position.x - captureConfig.border + ox,
-                position.y - captureConfig.border + oy,
+                x1 - captureConfig.border + ox,
+                y1 - captureConfig.border + oy,
                 captureConfig.captureRegionWidth + captureConfig.border,
                 captureConfig.captureRegionHeight + captureConfig.border
             )
@@ -156,8 +156,8 @@ class CaptureConfigPanel internal constructor(
             // цвет светодиода
             g2D.paint = Color(paintColors[ledNumber])
             g2D.fillRect(
-                position.x + ox,
-                position.y + oy,
+                x1 + ox,
+                y1 + oy,
                 captureConfig.captureRegionWidth,
                 captureConfig.captureRegionHeight
             )
@@ -167,18 +167,18 @@ class CaptureConfigPanel internal constructor(
             g2D.paint = if (showCaptureRegions) foreground else Color.GRAY
             g2D.drawString(
                 ledNumberStr,
-                position.x - captureConfig.border + ox + captureConfig.captureRegionWidth / 2 - g2D.fontMetrics.stringWidth(ledNumberStr) / 2,
-                position.y - captureConfig.border + oy + captureConfig.captureRegionHeight / 2 + verticalFontAlignCorrection
+                x1 - captureConfig.border + ox + captureConfig.captureRegionWidth / 2 - g2D.fontMetrics.stringWidth(ledNumberStr) / 2,
+                y1 - captureConfig.border + oy + captureConfig.captureRegionHeight / 2 + verticalFontAlignCorrection
             )
 
             // соединительная линия
             if (showCaptureRegions) {
                 g2D.paint = Color.YELLOW
                 g2D.drawLine(
-                    position.x + lx1,
-                    position.y + ly1,
-                    position.x + lx2,
-                    position.y + ly2
+                    x1 + lx1,
+                    y1 + ly1,
+                    x1 + lx2,
+                    y1 + ly2
                 )
             }
         }

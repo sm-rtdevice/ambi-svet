@@ -24,7 +24,7 @@ object AudioProcessor {
 
     /** Преобразует PCM 16 бит little-endian в отсчёты диапазона [-1, 1). */
     fun pcm16ToDouble(buffer: ByteArray, samples: DoubleArray) {
-        for (i in 0 until buffer.size step 2) {
+        for (i in buffer.indices step 2) {
             val low = buffer[i].toInt() and 0xFF
             val high = buffer[i + 1].toInt()
             samples[i / 2] = ((high shl 8) or low) / PCM16_FULL_SCALE

@@ -112,7 +112,7 @@ class Svet {
 
         // служебные команды идут мимо конвейера, лента после выхода не гасится
         openTransport(captureConfig.ledsCount).use {
-            it.sendCommand(AdaPacket.showSolidColor(Color(r, g, b), save == 1))
+            it.sendCommand(AdaPacket.setSolidColor(Color(r, g, b), save == 1))
         }
         log.info { "Set solid color is done" }
     }

@@ -12,7 +12,7 @@ class AdaFrameEncoder(ledsCount: Int) {
     private val packet = ByteArray(HEADER_SIZE + ledsCount * 3)
 
     init {
-        val (hi, lo, chk) = hiLoChk(ledsCount * 3)
+        val [hi, lo, chk] = hiLoChk(ledsCount * 3)
         packet[0] = 'A'.code.toByte()
         packet[1] = 'd'.code.toByte()
         packet[2] = 'a'.code.toByte()
