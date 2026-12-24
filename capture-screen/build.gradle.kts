@@ -3,7 +3,7 @@ version = "0.0.1"
 description = "Application for screen capture"
 
 plugins {
-    java
+    application
     alias(libs.plugins.kotlin.jvm)
 }
 
@@ -21,17 +21,21 @@ dependencies {
     implementation(libs.logback.classic)
 }
 
+application {
+    mainClass.set("com.svet.CaptureKt")
+    // jSerialComm загружает нативную библиотеку
+    applicationDefaultJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
+}
+
+// запуск main из IDEA через Gradle идёт отдельной JavaExec-задачей
+tasks.withType<JavaExec>().configureEach {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
 tasks.jar {
     manifest {
         attributes(
             "Main-Class" to "com.svet.CaptureKt"
         )
     }
-
-    /*duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    from(sourceSets.main.get().output)
-    dependsOn(configurations.runtimeClasspath)
-    from({
-        configurations.runtimeClasspath.get().filter { it.name.endsWith("jar") }.map { zipTree(it) }
-    })*/
 }

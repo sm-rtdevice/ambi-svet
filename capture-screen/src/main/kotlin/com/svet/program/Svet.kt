@@ -89,8 +89,8 @@ class Svet {
                 (generator as? AutoCloseable)?.close()
             }
         }
-        // SIGINT (Ctrl+C) и SIGTERM
-        Runtime.getRuntime().addShutdownHook(Thread { shutdown() })
+        // SIGINT (Ctrl+C) и SIGTERM; обычный Runtime-хук мог бы опоздать: библиотека сама закрывает порты
+        SerialLedTransport.addShutdownHook(Thread { shutdown() })
 
         pipeline.start()
         val exitCommand = readlnOrNull()
@@ -111,10 +111,10 @@ class Svet {
         }
 
         // служебные команды идут мимо конвейера, лента после выхода не гасится
-        openTransport(captureConfig.ledsCount).use {
+        val sent = openTransport(captureConfig.ledsCount).use {
             it.sendCommand(AdaPacket.setSolidColor(Color(r, g, b), save == 1))
         }
-        log.info { "Set solid color is done" }
+        if (sent) log.info { "Set solid color is done" }
     }
 
     // включение монотонной подсветки при старте, for example program arguments: 2 1
@@ -125,10 +125,10 @@ class Svet {
             exitProcess(ExitStatus.INVALID_PARAM.status)
         }
 
-        openTransport(captureConfig.ledsCount).use {
+        val sent = openTransport(captureConfig.ledsCount).use {
             it.sendCommand(AdaPacket.setStartupMode(on.toByte()))
         }
-        log.info { "Set startup mode '$on' is done" }
+        if (sent) log.info { "Set startup mode '$on' is done" }
     }
 
     private fun openTransport(ledsCount: Int): SerialLedTransport {
