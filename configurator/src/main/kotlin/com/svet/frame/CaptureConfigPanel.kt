@@ -1,6 +1,7 @@
 package com.svet.frame
 
 import com.svet.config.CaptureConfig
+import io.github.oshai.kotlinlogging.KotlinLogging
 import java.awt.AlphaComposite
 import java.awt.BasicStroke
 import java.awt.Color
@@ -12,12 +13,15 @@ import javax.swing.JPanel
 import javax.swing.SwingUtilities
 import kotlin.math.ceil
 
+private val log = KotlinLogging.logger {}
+
 /**
- * Предпросмотр ленты: цвета светодиодов рядом с соответствующими им местами экрана.
+ * Предпросмотр ленты: цвета светодиодов на экране.
  *
  * @param captureConfig конфигурация областей захвата
- * @param showCaptureRegions true - прозрачный фон и рамки областей захвата (режим захвата экрана),
- * false - чёрный фон и только светодиоды (режим цветомузыки)
+ * @param showCaptureRegions true - прозрачный фон, рамки областей захвата и цвета светодиодов рядом с ними
+ * (режим захвата экрана), false - чёрный фон и только светодиоды по периметру свободной области экрана
+ * (режим цветомузыки)
  */
 class CaptureConfigPanel internal constructor(
     private val captureConfig: CaptureConfig,
@@ -27,6 +31,7 @@ class CaptureConfigPanel internal constructor(
     private val verticalFontAlignCorrection = 3
     private val colors = IntArray(captureConfig.positions.size)
     private val paintColors = IntArray(captureConfig.positions.size)
+    private val musicLayout: MusicLayout? = if (showCaptureRegions) null else createMusicLayout()
 
     @Volatile
     private var hasColors = false
@@ -75,6 +80,12 @@ class CaptureConfigPanel internal constructor(
         repaintTime = System.currentTimeMillis() - start
     }
 
+    private fun createMusicLayout(): MusicLayout {
+        val area = MusicLayout.usableScreenArea()
+        log.info { "Usable screen area: x=${area.x}, y=${area.y}, ${area.width}x${area.height}" }
+        return MusicLayout(captureConfig, area)
+    }
+
     private fun renderFrame(scale: Double): BufferedImage {
         val bufferWidth = ceil(width * scale).toInt()
         val bufferHeight = ceil(height * scale).toInt()
@@ -98,22 +109,62 @@ class CaptureConfigPanel internal constructor(
         g2D.scale(scale, scale)
         g2D.font = font
 
-        // области захвата заданы в координатах экрана, а окно может начинаться не с (0, 0)
+        // области заданы в координатах экрана, а окно может начинаться не с (0, 0)
         val origin = locationOnScreen
         g2D.translate(-origin.x, -origin.y)
-
-        if (showCaptureRegions) {
-            g2D.paint = Color.RED
-            drawGridLines(g2D)
-        }
 
         synchronized(colors) {
             colors.copyInto(paintColors)
         }
-        drawCaptureColoredRegions(g2D)
+
+        val layout = musicLayout
+        if (layout == null) {
+            g2D.paint = Color.RED
+            drawGridLines(g2D)
+            drawCaptureColoredRegions(g2D)
+        } else {
+            drawMusicRegions(g2D, layout)
+        }
 
         g2D.dispose()
         return buffer
+    }
+
+    private fun drawMusicRegions(g2D: Graphics2D, layout: MusicLayout) {
+        g2D.stroke = BasicStroke(captureConfig.border.toFloat())
+
+        for (i in layout.cells.indices) {
+            val cell = layout.cells[i]
+            drawLed(g2D, i, cell.x, cell.y, cell.width, cell.height, Color.GRAY)
+        }
+    }
+
+    private fun drawLed(
+        g2D: Graphics2D, ledNumber: Int,
+        x: Int, y: Int, ledWidth: Int, ledHeight: Int,
+        numberColor: Color
+    ) {
+        // вокруг цвета светодиода
+        g2D.paint = Color.green
+        g2D.drawRect(
+            x - captureConfig.border,
+            y - captureConfig.border,
+            ledWidth + captureConfig.border,
+            ledHeight + captureConfig.border
+        )
+
+        // цвет светодиода
+        g2D.paint = Color(paintColors[ledNumber])
+        g2D.fillRect(x, y, ledWidth, ledHeight)
+
+        // номер светодиода
+        val ledNumberStr = (ledNumber).toString()
+        g2D.paint = numberColor
+        g2D.drawString(
+            ledNumberStr,
+            x - captureConfig.border + ledWidth / 2 - g2D.fontMetrics.stringWidth(ledNumberStr) / 2,
+            y - captureConfig.border + ledHeight / 2 + verticalFontAlignCorrection
+        )
     }
 
     private fun drawGridLines(g2D: Graphics2D) {
@@ -134,53 +185,29 @@ class CaptureConfigPanel internal constructor(
             (val x1 = x, val y1 = y) = captureConfig.positions[ledNumber]
 
             // вокруг области захвата
-            if (showCaptureRegions) {
-                g2D.paint = Color.RED
-                g2D.drawRect(
-                    x1 - captureConfig.border,
-                    y1 - captureConfig.border,
-                    captureConfig.captureRegionWidth + captureConfig.border,
-                    captureConfig.captureRegionHeight + captureConfig.border
-                )
-            }
-
-            // вокруг цвета светодиода
-            g2D.paint = Color.green
+            g2D.paint = Color.RED
             g2D.drawRect(
-                x1 - captureConfig.border + ox,
-                y1 - captureConfig.border + oy,
+                x1 - captureConfig.border,
+                y1 - captureConfig.border,
                 captureConfig.captureRegionWidth + captureConfig.border,
                 captureConfig.captureRegionHeight + captureConfig.border
             )
 
-            // цвет светодиода
-            g2D.paint = Color(paintColors[ledNumber])
-            g2D.fillRect(
-                x1 + ox,
-                y1 + oy,
-                captureConfig.captureRegionWidth,
-                captureConfig.captureRegionHeight
-            )
-
-            // номер светодиода
-            val ledNumberStr = (ledNumber).toString()
-            g2D.paint = if (showCaptureRegions) foreground else Color.GRAY
-            g2D.drawString(
-                ledNumberStr,
-                x1 - captureConfig.border + ox + captureConfig.captureRegionWidth / 2 - g2D.fontMetrics.stringWidth(ledNumberStr) / 2,
-                y1 - captureConfig.border + oy + captureConfig.captureRegionHeight / 2 + verticalFontAlignCorrection
+            drawLed(
+                g2D, ledNumber,
+                x1 + ox, y1 + oy,
+                captureConfig.captureRegionWidth, captureConfig.captureRegionHeight,
+                foreground
             )
 
             // соединительная линия
-            if (showCaptureRegions) {
-                g2D.paint = Color.YELLOW
-                g2D.drawLine(
-                    x1 + lx1,
-                    y1 + ly1,
-                    x1 + lx2,
-                    y1 + ly2
-                )
-            }
+            g2D.paint = Color.YELLOW
+            g2D.drawLine(
+                x1 + lx1,
+                y1 + ly1,
+                x1 + lx2,
+                y1 + ly2
+            )
         }
     }
 
