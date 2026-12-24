@@ -7,6 +7,8 @@ import com.svet.engine.FrameGenerator
 import com.svet.engine.ScreenAmbilightGenerator
 import com.svet.frame.CaptureConfigFrame
 import com.svet.frame.CaptureConfigPanel
+import com.svet.frame.MusicLayout
+import com.svet.frame.MusicPreviewWindows
 import com.svet.frame.PreviewTransport
 import com.svet.pipeline.OutputPipeline
 import com.svet.source.AudioCapturer
@@ -20,9 +22,12 @@ private val log = KotlinLogging.logger {}
 
 private const val CAPTURE_MODE = "capture"
 private const val MUSIC_MODE = "music"
+private const val ON_TOP_FLAG = "--on-top"
 
 /**
- * Отладка без ленты. Аргументы запуска: `capture` (по умолчанию) или `music [чувствительность, дБ]`.
+ * Отладка без ленты. Аргументы запуска: `capture` (по умолчанию) или `music [чувствительность, дБ] [--on-top]`.
+ *
+ * `--on-top` держит окна режима music поверх всех остальных.
  */
 fun main(args: Array<String>) {
     log.info {
@@ -36,11 +41,13 @@ fun main(args: Array<String>) {
         exitProcess(1)
     }
 
-    val sensitivityDb = args.getOrNull(1)?.toDoubleOrNull() ?: 0.0
+    val options = args.drop(1)
+    val alwaysOnTop = options.any { it.equals(ON_TOP_FLAG, ignoreCase = true) }
+    val sensitivityDb = options.firstNotNullOfOrNull { it.toDoubleOrNull() } ?: 0.0
 
     SwingUtilities.invokeLater {
         try {
-            startPreview(mode, SvetConfig.captureConfig(), sensitivityDb)
+            startPreview(mode, SvetConfig.captureConfig(), sensitivityDb, alwaysOnTop)
         } catch (ex: Exception) {
             log.error(ex) { "Failed to start preview" }
             exitProcess(1)
@@ -48,31 +55,46 @@ fun main(args: Array<String>) {
     }
 }
 
-private fun startPreview(mode: String, config: CaptureConfig, sensitivityDb: Double) {
+private fun startPreview(mode: String, config: CaptureConfig, sensitivityDb: Double, alwaysOnTop: Boolean) {
     val ledsCount = config.positions.size
     val music =
         if (mode == MUSIC_MODE) ColorMusicGenerator(AudioCapturer().apply { open() }, ledsCount, sensitivityDb)
         else null
     val generator = TimedGenerator(music ?: ScreenAmbilightGenerator(ScreenCapturer(), config))
 
-    val panel = CaptureConfigPanel(config, showCaptureRegions = mode == CAPTURE_MODE)
+    val layout = if (mode == MUSIC_MODE) createMusicLayout(config) else null
+    // в режиме music по панели на каждое окно, в режиме захвата одна на весь экран
+    val panels = List(layout?.strips?.size ?: 1) { CaptureConfigPanel(config, layout) }
+
     val label = if (mode == MUSIC_MODE) "audio" else "capture"
     val pipeline = OutputPipeline(
         generator = generator,
-        transport = PreviewTransport(panel),
+        transport = PreviewTransport(panels),
         ledsCount = ledsCount,
         onStats = { _, generated ->
             // все показатели одной строкой, чтобы надписи не перетирали друг друга
             val input = music?.let { " | input: ${it.inputLevelDb.roundToInt()} dB" } ?: ""
-            print("\r$label: ${generator.generateTime} ms | repaint: ${panel.repaintTime} ms | FPS: $generated$input".padEnd(80))
+            val repaintTime = panels.sumOf { it.repaintTime }
+            print("\r$label: ${generator.generateTime} ms | repaint: $repaintTime ms | FPS: $generated$input".padEnd(80))
         }
     )
 
-    CaptureConfigFrame(panel) {
+    val onClose = {
         pipeline.stop()
         generator.close()
     }
+    if (layout != null) {
+        MusicPreviewWindows(layout.strips, panels, alwaysOnTop, onClose)
+    } else {
+        CaptureConfigFrame(panels.single(), onClose)
+    }
     pipeline.start()
+}
+
+private fun createMusicLayout(config: CaptureConfig): MusicLayout {
+    val area = MusicLayout.usableScreenArea()
+    log.info { "Usable screen area: x=${area.x}, y=${area.y}, ${area.width}x${area.height}" }
+    return MusicLayout(config, area)
 }
 
 /**

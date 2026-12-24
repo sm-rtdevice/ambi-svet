@@ -1,7 +1,6 @@
 package com.svet.frame
 
 import com.svet.config.CaptureConfig
-import io.github.oshai.kotlinlogging.KotlinLogging
 import java.awt.AlphaComposite
 import java.awt.BasicStroke
 import java.awt.Color
@@ -13,25 +12,21 @@ import javax.swing.JPanel
 import javax.swing.SwingUtilities
 import kotlin.math.ceil
 
-private val log = KotlinLogging.logger {}
-
 /**
  * Предпросмотр ленты: цвета светодиодов на экране.
  *
  * @param captureConfig конфигурация областей захвата
- * @param showCaptureRegions true - рамки областей захвата и цвета светодиодов рядом с ними (режим захвата экрана),
- * false - только светодиоды по периметру свободной области экрана (режим цветомузыки); фон в обоих режимах
- * прозрачный
+ * @param musicLayout раскладка режима цветомузыки: только светодиоды по периметру; null - режим захвата экрана:
+ * рамки областей захвата и цвета светодиодов рядом с ними. Фон в обоих режимах прозрачный
  */
 class CaptureConfigPanel internal constructor(
     private val captureConfig: CaptureConfig,
-    private val showCaptureRegions: Boolean
+    private val musicLayout: MusicLayout? = null
 ) : JPanel() {
 
     private val verticalFontAlignCorrection = 3
     private val colors = IntArray(captureConfig.positions.size)
     private val paintColors = IntArray(captureConfig.positions.size)
-    private val musicLayout: MusicLayout? = if (showCaptureRegions) null else createMusicLayout()
 
     @Volatile
     private var hasColors = false
@@ -78,12 +73,6 @@ class CaptureConfigPanel internal constructor(
         screenGraphics.dispose()
 
         repaintTime = System.currentTimeMillis() - start
-    }
-
-    private fun createMusicLayout(): MusicLayout {
-        val area = MusicLayout.usableScreenArea()
-        log.info { "Usable screen area: x=${area.x}, y=${area.y}, ${area.width}x${area.height}" }
-        return MusicLayout(captureConfig, area)
     }
 
     private fun renderFrame(scale: Double): BufferedImage {

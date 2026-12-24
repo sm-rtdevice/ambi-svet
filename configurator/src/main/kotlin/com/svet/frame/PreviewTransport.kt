@@ -5,14 +5,16 @@ import com.svet.transport.LedTransport
 /**
  * Вывод кадров на экран вместо светодиодной ленты.
  *
- * @param panel панель, рисующая кадр
+ * @param panels панели, рисующие кадр
  */
-class PreviewTransport(private val panel: CaptureConfigPanel) : LedTransport {
+class PreviewTransport(private val panels: List<CaptureConfigPanel>) : LedTransport {
 
     override fun open(): Boolean = true
 
     override fun send(frame: IntArray): Boolean {
-        panel.showFrame(frame)
+        for (panel in panels) {
+            panel.showFrame(frame)
+        }
         return true
     }
 

@@ -12,12 +12,15 @@ import kotlin.math.roundToInt
  * @param config количество светодиодов по сторонам и ширина выреза снизу
  * @param area свободная область экрана в экранных координатах
  * @property cells прямоугольники светодиодов в экранных координатах, индекс равен номеру светодиода
+ * @property strips полосы вдоль краёв, охватывающие светодиоды вместе с рамками; внизу две, между ними вырез
  */
 class MusicLayout(config: CaptureConfig, area: Rectangle) {
 
     private val gap = max(MIN_GAP, minOf(area.width, area.height) / GAP_DIVIDER)
 
     val cells: Array<Rectangle>
+
+    val strips: List<Rectangle>
 
     init {
         val left = area.x + gap
@@ -71,6 +74,24 @@ class MusicLayout(config: CaptureConfig, area: Rectangle) {
             "LEDs count by sides ${result.size} differs from capture regions count ${config.positions.size}"
         }
         cells = result.toTypedArray()
+
+        var offset = 0
+        strips = listOf(
+            config.bottomCountL, config.leftCount, config.topCount, config.rightCount, config.bottomCountR
+        ).mapNotNull { count ->
+            val from = offset
+            offset += count
+            if (count > 0) bounds(from, offset, config.border) else null
+        }
+    }
+
+    private fun bounds(from: Int, to: Int, border: Int): Rectangle {
+        val bounds = Rectangle(cells[from])
+        for (i in from + 1 until to) {
+            bounds.add(cells[i])
+        }
+        bounds.grow(border, border)
+        return bounds
     }
 
     private fun cellLength(length: Int, count: Int): Int =
