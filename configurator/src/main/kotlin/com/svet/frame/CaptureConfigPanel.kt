@@ -19,9 +19,9 @@ private val log = KotlinLogging.logger {}
  * Предпросмотр ленты: цвета светодиодов на экране.
  *
  * @param captureConfig конфигурация областей захвата
- * @param showCaptureRegions true - прозрачный фон, рамки областей захвата и цвета светодиодов рядом с ними
- * (режим захвата экрана), false - чёрный фон и только светодиоды по периметру свободной области экрана
- * (режим цветомузыки)
+ * @param showCaptureRegions true - рамки областей захвата и цвета светодиодов рядом с ними (режим захвата экрана),
+ * false - только светодиоды по периметру свободной области экрана (режим цветомузыки); фон в обоих режимах
+ * прозрачный
  */
 class CaptureConfigPanel internal constructor(
     private val captureConfig: CaptureConfig,
@@ -96,13 +96,8 @@ class CaptureConfigPanel internal constructor(
 
         val g2D = buffer.createGraphics()
 
-        if (showCaptureRegions) {
-            // стираем предыдущий кадр до полной прозрачности
-            g2D.composite = AlphaComposite.Clear
-        } else {
-            g2D.paint = Color.BLACK
-            g2D.composite = AlphaComposite.Src
-        }
+        // стираем предыдущий кадр до полной прозрачности
+        g2D.composite = AlphaComposite.Clear
         g2D.fillRect(0, 0, bufferWidth, bufferHeight)
         g2D.composite = AlphaComposite.SrcOver
 
