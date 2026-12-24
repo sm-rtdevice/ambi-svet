@@ -1,6 +1,6 @@
 rootProject.name = "ambient-svet"
 include(":core")
-include(":capture-screen")
+include(":app")
 include(":configurator")
 
 dependencyResolutionManagement {

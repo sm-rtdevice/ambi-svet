@@ -1,7 +1,6 @@
-package com.svet.cmd
+package com.svet.transport
 
-import com.svet.enums.ArduinoCommands
-import com.svet.utils.Utils.hiLoChk
+import com.svet.transport.Utils.hiLoChk
 import java.awt.Color
 
 object AdaPacket {

@@ -26,7 +26,7 @@ fun main() {
         }
     }
 
-    readlnOrNull()
+    val _ = readlnOrNull()
     running.set(false)
     worker.join()
     capturer.close()

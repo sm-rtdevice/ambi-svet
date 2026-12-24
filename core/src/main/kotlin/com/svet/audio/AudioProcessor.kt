@@ -1,15 +1,14 @@
-package com.svet.processor
+package com.svet.audio
 
-import com.svet.capture.AudioState
-import com.svet.capture.FilterConst.AGC_ATTACK
-import com.svet.capture.FilterConst.AGC_MAX_GAIN_DB
-import com.svet.capture.FilterConst.AGC_MIN_GAIN_DB
-import com.svet.capture.FilterConst.AGC_RELEASE
-import com.svet.capture.FilterConst.AGC_TARGET_DB
-import com.svet.capture.FilterConst.GATE_ATTACK
-import com.svet.capture.FilterConst.GATE_RANGE_DB
-import com.svet.capture.FilterConst.GATE_RELEASE
-import com.svet.capture.FilterConst.GATE_THRESHOLD_DB
+import com.svet.audio.FilterConst.AGC_ATTACK
+import com.svet.audio.FilterConst.AGC_MAX_GAIN_DB
+import com.svet.audio.FilterConst.AGC_MIN_GAIN_DB
+import com.svet.audio.FilterConst.AGC_RELEASE
+import com.svet.audio.FilterConst.AGC_TARGET_DB
+import com.svet.audio.FilterConst.GATE_ATTACK
+import com.svet.audio.FilterConst.GATE_RANGE_DB
+import com.svet.audio.FilterConst.GATE_RELEASE
+import com.svet.audio.FilterConst.GATE_THRESHOLD_DB
 import kotlin.math.cos
 import kotlin.math.log10
 import kotlin.math.pow

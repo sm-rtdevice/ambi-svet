@@ -1,9 +1,9 @@
 package com.svet.benchmark
 
-import com.svet.capture.FilterConst.SAMPLE_RATE
+import com.svet.audio.AudioProcessor
+import com.svet.audio.FilterConst.SAMPLE_RATE
 import com.svet.engine.AudioAnalyzer
 import com.svet.engine.SpectrumVisualizer
-import com.svet.processor.AudioProcessor
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit

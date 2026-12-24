@@ -1,7 +1,7 @@
+package com.svet.pipeline
+
 import com.svet.config.CaptureConfig
 import com.svet.engine.AmbilightEngine
-import com.svet.pipeline.FrameBuffer
-import com.svet.pipeline.PostProcessor
 import com.svet.transport.AdaFrameEncoder
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals

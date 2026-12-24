@@ -1,14 +1,14 @@
 package com.svet.engine
 
-import com.svet.capture.AudioState
-import com.svet.capture.FilterConst.CEIL_DB
-import com.svet.capture.FilterConst.EMA_ATTACK
-import com.svet.capture.FilterConst.EMA_RELEASE
-import com.svet.capture.FilterConst.FLOOR_DB
-import com.svet.capture.FilterConst.GATE_THRESHOLD_DB
-import com.svet.capture.FilterConst.HIGH_TILT_DB_PER_OCTAVE
-import com.svet.capture.FilterConst.SAMPLE_RATE
-import com.svet.processor.AudioProcessor
+import com.svet.audio.AudioProcessor
+import com.svet.audio.AudioState
+import com.svet.audio.FilterConst.CEIL_DB
+import com.svet.audio.FilterConst.EMA_ATTACK
+import com.svet.audio.FilterConst.EMA_RELEASE
+import com.svet.audio.FilterConst.FLOOR_DB
+import com.svet.audio.FilterConst.GATE_THRESHOLD_DB
+import com.svet.audio.FilterConst.HIGH_TILT_DB_PER_OCTAVE
+import com.svet.audio.FilterConst.SAMPLE_RATE
 import org.jtransforms.fft.DoubleFFT_1D
 import kotlin.math.log2
 import kotlin.math.log10

@@ -26,7 +26,7 @@ java -jar configurator-0.0.1-jar-with-dependencies.jar
 
 ### запуск фоновой подсветки:
 ```
-java -jar capture-screen-0.0.1-jar-with-dependencies.jar
+java -jar app-0.0.1-jar-with-dependencies.jar
 ```
 
 ls -la /dev/tty*

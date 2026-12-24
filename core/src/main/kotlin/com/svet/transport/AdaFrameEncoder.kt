@@ -1,6 +1,6 @@
 package com.svet.transport
 
-import com.svet.utils.Utils.hiLoChk
+import com.svet.transport.Utils.hiLoChk
 
 /**
  * Кодирование кадра в пакет протокола Ada: заголовок из 6 байт и по 3 байта RGB на светодиод.

@@ -1,6 +1,6 @@
 group = "com.svet"
 version = "0.0.1"
-description = "Application for screen capture"
+description = "Console application for LED strip modes"
 
 plugins {
     application

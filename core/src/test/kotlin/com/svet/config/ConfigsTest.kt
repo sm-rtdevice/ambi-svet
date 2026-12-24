@@ -1,6 +1,5 @@
-import com.svet.config.CaptureConfig
-import com.svet.config.ConfigHelper
-import com.svet.config.SvetConfig
+package com.svet.config
+
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 

@@ -1,4 +1,4 @@
-package com.svet.capture
+package com.svet.audio
 
 /**
  * Параметры обработки звука. Уровни заданы в dBFS: 0 дБ соответствует сигналу полной шкалы.

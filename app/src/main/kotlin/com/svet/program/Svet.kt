@@ -1,6 +1,5 @@
 package com.svet.program
 
-import com.svet.cmd.AdaPacket
 import com.svet.config.CaptureConfig
 import com.svet.config.SvetConfig
 import com.svet.engine.BlinkGenerator
@@ -29,6 +28,7 @@ import com.svet.enums.ProgramMode.TEST_MODE
 import com.svet.pipeline.OutputPipeline
 import com.svet.source.AudioCapturer
 import com.svet.source.ScreenCapturer
+import com.svet.transport.AdaPacket
 import com.svet.transport.SerialLedTransport
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.awt.Color

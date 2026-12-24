@@ -1,4 +1,4 @@
-package com.svet.capture
+package com.svet.audio
 
 class AgcState {
     var gainDb = 0.0

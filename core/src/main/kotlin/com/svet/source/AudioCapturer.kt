@@ -1,7 +1,7 @@
 package com.svet.source
 
-import com.svet.capture.FilterConst.SAMPLE_RATE
-import com.svet.processor.AudioProcessor
+import com.svet.audio.AudioProcessor
+import com.svet.audio.FilterConst.SAMPLE_RATE
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.DataLine

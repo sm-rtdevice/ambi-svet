@@ -1,7 +1,7 @@
-import com.svet.capture.FilterConst.SAMPLE_RATE
-import com.svet.engine.AudioAnalyzer
-import com.svet.engine.SpectrumVisualizer
-import com.svet.processor.AudioProcessor
+package com.svet.engine
+
+import com.svet.audio.AudioProcessor
+import com.svet.audio.FilterConst.SAMPLE_RATE
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

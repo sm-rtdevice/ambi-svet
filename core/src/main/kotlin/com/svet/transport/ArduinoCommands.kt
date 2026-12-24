@@ -1,4 +1,4 @@
-package com.svet.enums
+package com.svet.transport
 
 /**
  * Команды arduino-контроллера.
