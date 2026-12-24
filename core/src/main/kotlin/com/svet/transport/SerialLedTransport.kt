@@ -58,8 +58,7 @@ class SerialLedTransport(
     override fun send(frame: IntArray): Boolean {
         val serialPort = port ?: return false
         // предыдущий кадр ещё не ушёл: пропускаем новый, чтобы не копить задержку
-        if (serialPort.bytesAwaitingWrite() > 0) return false
-        return write(serialPort, encoder.encode(frame))
+        return serialPort.bytesAwaitingWrite() <= 0 && write(serialPort, encoder.encode(frame))
     }
 
     /**

@@ -13,7 +13,6 @@ import javax.swing.JDialog
 import javax.swing.JFrame
 import javax.swing.JPanel
 import javax.swing.RootPaneContainer
-import javax.swing.WindowConstants
 
 private val log = KotlinLogging.logger {}
 
@@ -89,7 +88,7 @@ class MusicPreviewWindows(
 
         init {
             // системная команда закрытия окна (Alt+F4, Cmd+W) закрывает весь предпросмотр
-            defaultCloseOperation = WindowConstants.DO_NOTHING_ON_CLOSE
+            defaultCloseOperation = DO_NOTHING_ON_CLOSE
             addWindowListener(object : WindowAdapter() {
                 override fun windowClosing(e: WindowEvent?) {
                     owner.dispose()

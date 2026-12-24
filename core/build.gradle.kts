@@ -5,6 +5,8 @@ description = "Common library for project"
 plugins {
     `java-library`
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.allopen)
+    alias(libs.plugins.kotlinx.benchmark)
 }
 
 kotlin {
@@ -12,6 +14,19 @@ kotlin {
     compilerOptions {
         freeCompilerArgs.add("-Xjsr305=strict")
     }
+}
+
+sourceSets {
+    create("benchmark")
+}
+
+// бенчмарки видят код и зависимости main
+kotlin.target.compilations.getByName("benchmark")
+    .associateWith(kotlin.target.compilations.getByName("main"))
+
+// JMH наследует классы состояния, поэтому они не должны быть final
+allOpen {
+    annotation("org.openjdk.jmh.annotations.State")
 }
 
 dependencies {
@@ -25,9 +40,43 @@ dependencies {
     implementation(libs.jserialcomm)
     implementation(libs.jtransforms)
 
+    "benchmarkImplementation"(libs.kotlinx.benchmark.runtime)
+
     testImplementation(libs.junit.jupiter.api)
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+benchmark {
+    targets {
+        register("benchmark")
+    }
+    configurations {
+        // алгоритмы без обращения к экрану
+        named("main") {
+            warmups = 3
+            iterations = 5
+            iterationTime = 1
+            iterationTimeUnit = "s"
+            exclude("ScreenCapture")
+        }
+        // захват экрана: нужен графический сеанс и разрешение на запись экрана
+        register("capture") {
+            warmups = 3
+            iterations = 5
+            iterationTime = 2
+            iterationTimeUnit = "s"
+            include("ScreenCapture")
+        }
+        // быстрая проверка, что все бенчмарки запускаются
+        register("smoke") {
+            warmups = 1
+            iterations = 1
+            iterationTime = 200
+            iterationTimeUnit = "ms"
+            exclude("ScreenCapture")
+        }
+    }
 }
 
 tasks.withType<Test>().configureEach {
