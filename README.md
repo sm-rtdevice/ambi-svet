@@ -24,6 +24,13 @@ dmesg | grep -i serial dmesg | grep -i FTDI
 java -jar configurator-0.0.1-jar-with-dependencies.jar
 ```
 
+### способ захвата экрана (приложение и конфигуратор):
+`--capture=auto|native|robot`, по умолчанию значение `captureBackend` из `config/capture-config.json`, иначе `auto`.
+Нативный захват ещё не реализован: `auto` использует AWT Robot.
+```
+gradle :app:run --args="--capture=robot"
+```
+
 ### запуск фоновой подсветки:
 ```
 java -jar app-0.0.1-jar-with-dependencies.jar

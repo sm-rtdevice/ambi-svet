@@ -8,27 +8,24 @@ import java.awt.image.DataBufferInt
 import java.awt.image.SinglePixelPackedSampleModel
 
 /**
- * Источник кадров основного экрана в виде массива пикселей 0xRRGGBB (старший байт не используется).
+ * Захват основного экрана через AWT [Robot]: режим совместимости, работает без нативных библиотек.
+ * Кадр имеет размер экрана.
  *
  * [Robot] сам создаёт новое изображение на каждый захват; преобразование в массив дополнительных объектов
  * не создаёт.
  */
-class ScreenCapturer {
+class RobotScreenSource : ScreenSource {
 
     private val screenRect = Rectangle(Toolkit.getDefaultToolkit().screenSize)
     private val robot = Robot()
 
-    val width: Int = screenRect.width
-    val height: Int = screenRect.height
+    override val name = "Robot"
+    override val width: Int = screenRect.width
+    override val height: Int = screenRect.height
 
     private var fallbackPixels: IntArray? = null
 
-    /**
-     * Захватывает экран.
-     *
-     * @return пиксели построчно, длина [width] * [height]; массив действителен до следующего вызова
-     */
-    fun capture(): IntArray {
+    override fun capture(): IntArray {
         val image = robot.createScreenCapture(screenRect)
         return directPixels(image) ?: copyPixels(image)
     }

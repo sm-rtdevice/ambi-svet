@@ -1,6 +1,6 @@
 package com.svet.benchmark
 
-import com.svet.source.ScreenCapturer
+import com.svet.source.RobotScreenSource
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit
@@ -28,7 +28,7 @@ import java.awt.image.BufferedImage
 class ScreenCaptureBenchmark {
 
     private lateinit var robot: Robot
-    private lateinit var screenCapturer: ScreenCapturer
+    private lateinit var screenSource: RobotScreenSource
     private lateinit var screen: Rectangle
     private lateinit var region: Rectangle
     private lateinit var strips: Array<Rectangle>
@@ -36,7 +36,7 @@ class ScreenCaptureBenchmark {
     @Setup
     fun setup() {
         robot = Robot()
-        screenCapturer = ScreenCapturer()
+        screenSource = RobotScreenSource()
         screen = Rectangle(Toolkit.getDefaultToolkit().screenSize)
         region = Rectangle(0, 0, REGION_SIZE, REGION_SIZE)
         strips = arrayOf(
@@ -49,7 +49,7 @@ class ScreenCaptureBenchmark {
     }
 
     @Benchmark
-    fun capturer(): IntArray = screenCapturer.capture()
+    fun capturer(): IntArray = screenSource.capture()
 
     @Benchmark
     fun fullScreen(): BufferedImage = robot.createScreenCapture(screen)

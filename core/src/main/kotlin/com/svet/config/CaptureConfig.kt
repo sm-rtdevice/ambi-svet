@@ -7,6 +7,8 @@ private val log = KotlinLogging.logger {}
 
 /**
  * Конфигурация захвата экрана.
+ *
+ * @property captureBackend способ захвата: auto, native или robot; флаг запуска --capture имеет приоритет
  **/
 class CaptureConfig {
 
@@ -48,10 +50,12 @@ class CaptureConfig {
     // ширина рамки
     var border: Int = 1
 
+    var captureBackend: String = "auto"
+
     fun dataLen() = ledsCount * 3
 
     /**
-     * Пересчитывает области захвата под фактическое разрешение экрана.
+     * Пересчитывает положения и размеры областей захвата и вырез под фактическое разрешение экрана.
      *
      * @param screenWidth ширина экрана
      * @param screenHeight высота экрана
@@ -64,6 +68,9 @@ class CaptureConfig {
             position.x = position.x * screenWidth / width
             position.y = position.y * screenHeight / height
         }
+        captureRegionWidth = (captureRegionWidth * screenWidth / width).coerceIn(1, screenWidth)
+        captureRegionHeight = (captureRegionHeight * screenHeight / height).coerceIn(1, screenHeight)
+        bottomCutout = bottomCutout * screenWidth / width
         width = screenWidth
         height = screenHeight
         fitPositionsToScreen()

@@ -9,6 +9,7 @@ import com.svet.engine.GradientGenerator
 import com.svet.engine.RandomColorGenerator
 import com.svet.engine.ScreenAmbilightGenerator
 import com.svet.engine.TestLedsGenerator
+import com.svet.enums.CaptureBackend
 import com.svet.enums.ExitStatus
 import com.svet.enums.ProgramMode
 import com.svet.enums.ProgramMode.AUDIO_CAPTURE
@@ -27,7 +28,8 @@ import com.svet.enums.ProgramMode.TEST_LEDS
 import com.svet.enums.ProgramMode.TEST_MODE
 import com.svet.pipeline.OutputPipeline
 import com.svet.source.AudioCapturer
-import com.svet.source.ScreenCapturer
+import com.svet.source.ScreenSource
+import com.svet.source.ScreenSources
 import com.svet.transport.AdaPacket
 import com.svet.transport.SerialLedTransport
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -38,29 +40,33 @@ private val log = KotlinLogging.logger {}
 
 /**
  * Выбор режима по аргументам запуска и управление жизненным циклом программы.
+ *
+ * Режим и его параметры задаются по порядку, флаг `--capture=auto|native|robot` может стоять в любом месте.
  */
 class Svet {
 
     fun run(args: Array<String>) {
         val captureConfig = SvetConfig.captureConfig()
+        // флаги убираются, чтобы не сдвигать позиционные параметры режимов
+        val params = args.filterNot { CaptureBackend.isFlag(it) }.toTypedArray()
 
-        when (ProgramMode.from(ParamParser.parseOptional(args, 0))) {
+        when (ProgramMode.from(ParamParser.parseOptional(params, 0))) {
             CAPTURE -> runPipeline(captureConfig.ledsCount) {
-                ScreenAmbilightGenerator(ScreenCapturer(), captureConfig)
+                ScreenAmbilightGenerator(openScreenSource(args, captureConfig), captureConfig)
             }
             RANDOM_SCENE -> runPipeline(captureConfig.ledsCount) { RandomColorGenerator() }
             BLINK -> runPipeline(captureConfig.ledsCount) { BlinkGenerator() }
             GRADIENT -> runPipeline(captureConfig.ledsCount) { GradientGenerator() }
             TEST_LEDS -> {
-                val ledsCount = ParamParser.parse(args, 1)
+                val ledsCount = ParamParser.parse(params, 1)
                 if (ledsCount <= 0) {
                     log.warn { "Invalid LEDs count" }
                     exitProcess(ExitStatus.INVALID_PARAM.status)
                 }
                 runPipeline(ledsCount) { TestLedsGenerator() }
             }
-            SET_SOLID_COLOR -> setSolidColor(args, captureConfig)
-            SET_STARTUP_MODE -> setStartupMode(args, captureConfig)
+            SET_SOLID_COLOR -> setSolidColor(params, captureConfig)
+            SET_STARTUP_MODE -> setStartupMode(params, captureConfig)
             EXIT_PROGRAM, DISCONNECT -> exitProcess(ExitStatus.OK.status)
             AUDIO_CAPTURE -> runPipeline(captureConfig.ledsCount) {
                 ColorMusicGenerator(AudioCapturer().apply { open() }, captureConfig.ledsCount)
@@ -69,6 +75,18 @@ class Svet {
                 log.warn { "Command not supported yet" }
                 exitProcess(ExitStatus.NOT_SUPPORTED.status)
             }
+        }
+    }
+
+    private fun openScreenSource(args: Array<String>, captureConfig: CaptureConfig): ScreenSource {
+        return try {
+            ScreenSources.open(CaptureBackend.resolve(args, captureConfig.captureBackend))
+        } catch (ex: IllegalArgumentException) {
+            log.warn { ex.message }
+            exitProcess(ExitStatus.INVALID_PARAM.status)
+        } catch (ex: IllegalStateException) {
+            log.warn { ex.message }
+            exitProcess(ExitStatus.NOT_SUPPORTED.status)
         }
     }
 
