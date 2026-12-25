@@ -17,13 +17,14 @@ kotlin {
 dependencies {
     implementation(project(":core"))
     runtimeOnly(project(":screen:macos"))
+    runtimeOnly(project(":screen:windows"))
 
     implementation(libs.kotlin.logging.jvm)
     implementation(libs.logback.classic)
 }
 
 application {
-    mainClass.set("com.svet.CaptureKt")
+    mainClass.set("com.svet.AmbiSvetKt")
     // jSerialComm и захват экрана загружают нативные библиотеки
     applicationDefaultJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
 }
@@ -36,7 +37,7 @@ tasks.withType<JavaExec>().configureEach {
 tasks.jar {
     manifest {
         attributes(
-            "Main-Class" to "com.svet.CaptureKt"
+            "Main-Class" to "com.svet.AmbiSvetKt"
         )
     }
 }

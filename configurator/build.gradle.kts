@@ -17,6 +17,7 @@ kotlin {
 dependencies {
     implementation(project(":core"))
     runtimeOnly(project(":screen:macos"))
+    runtimeOnly(project(":screen:windows"))
 
     implementation(libs.kotlin.logging.jvm)
     implementation(libs.logback.classic)
@@ -33,11 +34,4 @@ tasks.jar {
             "Main-Class" to "com.svet.ConfiguratorKt"
         )
     }
-
-    /*duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    from(sourceSets.main.get().output)
-    dependsOn(configurations.runtimeClasspath)
-    from({
-        configurations.runtimeClasspath.get().filter { it.name.endsWith("jar") }.map { zipTree(it) }
-    })*/
 }

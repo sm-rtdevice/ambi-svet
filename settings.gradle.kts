@@ -3,6 +3,7 @@ include(":core")
 include(":app")
 include(":configurator")
 include(":screen:macos")
+include(":screen:windows")
 
 dependencyResolutionManagement {
     repositories {
