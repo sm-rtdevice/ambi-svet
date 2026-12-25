@@ -15,7 +15,9 @@ interface ScreenSourceProvider {
     /**
      * Создаёт и запускает источник.
      *
+     * @param frameWidth желаемая ширина кадра, высота по пропорциям экрана
+     * @param fps наибольшая частота кадров
      * @return готовый к захвату источник; закрывает его вызывающий
      */
-    fun create(): ScreenSource
+    fun create(frameWidth: Int, fps: Int): ScreenSource
 }

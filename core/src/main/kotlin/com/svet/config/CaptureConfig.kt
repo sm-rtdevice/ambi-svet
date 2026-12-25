@@ -9,6 +9,7 @@ private val log = KotlinLogging.logger {}
  * Конфигурация захвата экрана.
  *
  * @property captureBackend способ захвата: auto, native или robot; флаг запуска --capture имеет приоритет
+ * @property captureFrameWidth ширина кадра нативного захвата в пикселях
  **/
 class CaptureConfig {
 
@@ -51,6 +52,7 @@ class CaptureConfig {
     var border: Int = 1
 
     var captureBackend: String = "auto"
+    var captureFrameWidth: Int = 384
 
     fun dataLen() = ledsCount * 3
 

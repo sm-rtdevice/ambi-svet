@@ -26,7 +26,9 @@ java -jar configurator-0.0.1-jar-with-dependencies.jar
 
 ### способ захвата экрана (приложение и конфигуратор):
 `--capture=auto|native|robot`, по умолчанию значение `captureBackend` из `config/capture-config.json`, иначе `auto`.
-Нативный захват ещё не реализован: `auto` использует AWT Robot.
+Нативный захват есть на macOS (Apple Silicon): модуль `:screen:macos`, для сборки нужны Xcode Command Line Tools,
+при запуске нужно разрешение на запись экрана. На других системах `auto` использует AWT Robot.
+Ширина кадра нативного захвата: `captureFrameWidth`, по умолчанию 384.
 ```
 gradle :app:run --args="--capture=robot"
 ```

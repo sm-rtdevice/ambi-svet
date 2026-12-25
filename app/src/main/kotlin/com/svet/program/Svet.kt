@@ -80,7 +80,10 @@ class Svet {
 
     private fun openScreenSource(args: Array<String>, captureConfig: CaptureConfig): ScreenSource {
         return try {
-            ScreenSources.open(CaptureBackend.resolve(args, captureConfig.captureBackend))
+            ScreenSources.open(
+                CaptureBackend.resolve(args, captureConfig.captureBackend),
+                captureConfig.captureFrameWidth
+            )
         } catch (ex: IllegalArgumentException) {
             log.warn { ex.message }
             exitProcess(ExitStatus.INVALID_PARAM.status)

@@ -16,9 +16,15 @@ kotlin {
 
 dependencies {
     implementation(project(":core"))
+    runtimeOnly(project(":screen:macos"))
 
     implementation(libs.kotlin.logging.jvm)
     implementation(libs.logback.classic)
+}
+
+// захват экрана загружает нативную библиотеку
+tasks.withType<JavaExec>().configureEach {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
 tasks.jar {

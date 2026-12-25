@@ -16,6 +16,7 @@ kotlin {
 
 dependencies {
     implementation(project(":core"))
+    runtimeOnly(project(":screen:macos"))
 
     implementation(libs.kotlin.logging.jvm)
     implementation(libs.logback.classic)
@@ -23,7 +24,7 @@ dependencies {
 
 application {
     mainClass.set("com.svet.CaptureKt")
-    // jSerialComm загружает нативную библиотеку
+    // jSerialComm и захват экрана загружают нативные библиотеки
     applicationDefaultJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
 }
 

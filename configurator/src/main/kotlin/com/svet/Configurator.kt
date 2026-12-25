@@ -15,6 +15,7 @@ import com.svet.pipeline.OutputPipeline
 import com.svet.source.AudioCapturer
 import com.svet.source.ScreenSources
 import io.github.oshai.kotlinlogging.KotlinLogging
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.swing.SwingUtilities
 import kotlin.math.roundToInt
 import kotlin.system.exitProcess
@@ -71,7 +72,7 @@ private fun startPreview(
         else null
     val generator = TimedGenerator(
         music ?: ScreenAmbilightGenerator(
-            ScreenSources.open(CaptureBackend.resolve(args, config.captureBackend)),
+            ScreenSources.open(CaptureBackend.resolve(args, config.captureBackend), config.captureFrameWidth),
             config
         )
     )
@@ -93,10 +94,15 @@ private fun startPreview(
         }
     )
 
+    val closed = AtomicBoolean()
     val onClose = {
-        pipeline.stop()
-        generator.close()
+        if (closed.compareAndSet(false, true)) {
+            pipeline.stop()
+            generator.close()
+        }
     }
+    // Ctrl+C и SIGTERM: захват экрана нужно освободить и без закрытия окна
+    Runtime.getRuntime().addShutdownHook(Thread(onClose))
     if (layout != null) {
         MusicPreviewWindows(layout.strips, panels, alwaysOnTop, onClose)
     } else {

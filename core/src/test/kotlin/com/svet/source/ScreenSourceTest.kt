@@ -71,14 +71,14 @@ class ScreenSourceTest {
     }
 
     private fun open(backend: CaptureBackend, vararg providers: ScreenSourceProvider): ScreenSource =
-        ScreenSources.open(backend, providers.asList()) { FakeSource("robot") }
+        ScreenSources.open(backend, providers = providers.asList()) { FakeSource("robot") }
 
     private fun provider(providerName: String, factory: () -> ScreenSource) = object : ScreenSourceProvider {
         override val name = providerName
 
         override fun isSupported() = true
 
-        override fun create() = factory()
+        override fun create(frameWidth: Int, fps: Int) = factory()
     }
 
     private class FakeSource(override val name: String) : ScreenSource {
