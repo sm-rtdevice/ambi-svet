@@ -11,7 +11,7 @@ import kotlin.math.min
  *
  * @param ledsCount количество светодиодов
  */
-class SpectrumVisualizer(private val ledsCount: Int) {
+class SpectrumVisualizer(private val ledsCount: Int) : SpectrumRenderer {
 
     /** Положение светодиода в спектре: 0 - самые низкие частоты, 1 - самые высокие. */
     private val positions = FloatArray(ledsCount) { i ->
@@ -26,7 +26,7 @@ class SpectrumVisualizer(private val ledsCount: Int) {
      * @param levels уровни полос 0..1 от низких частот к высоким
      * @param frame кадр длиной [ledsCount]
      */
-    fun render(levels: FloatArray, frame: IntArray) {
+    override fun render(levels: FloatArray, frame: IntArray) {
         val lastBand = levels.size - 1
         for (i in 0 until ledsCount) {
             val bandPosition = positions[i] * lastBand

@@ -20,8 +20,10 @@ dmesg | grep tty
 dmesg | grep -i serial dmesg | grep -i FTDI
 
 ### запуск симулятора (отладка без ленты):
-Запуск из IDEA: `main` в модуле `:simulator` (`com.svet.SimulatorKt`), аргументы `capture` (по умолчанию) или
-`music [чувствительность, дБ] [--on-top]`.
+Запуск из IDEA: `main` в модуле `:simulator` (`com.svet.SimulatorKt`), аргументы `capture` (по умолчанию),
+`music [чувствительность, дБ] [--on-top]` или `equalizer [чувствительность, дБ] [--on-top]`.
+
+`equalizer` - 16-полосный эквалайзер на весь экран, выход по ESC.
 
 ### способ захвата экрана (приложение и симулятор):
 `--capture=auto|native|robot`, по умолчанию значение `captureMethod` из `config/capture-config.json`, иначе `auto`.

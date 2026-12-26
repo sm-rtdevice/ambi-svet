@@ -19,7 +19,8 @@ private val log = KotlinLogging.logger {}
 private const val TITLE = "Press ESC to exit"
 
 /**
- * Окна предпросмотра режима цветомузыки: по узкому окну на каждую полосу светодиодов, центр экрана свободен.
+ * Окна предпросмотра звуковых режимов: по окну на каждую заданную область. В режиме music это узкие полосы
+ * светодиодов (центр экрана свободен), в режиме equalizer одно окно на всю свободную область.
  *
  * Первое окно главное, остальные принадлежат ему. ESC в любом из них закрывает все.
  *
@@ -30,7 +31,7 @@ private const val TITLE = "Press ESC to exit"
  */
 class MusicPreviewWindows(
     strips: List<Rectangle>,
-    panels: List<CaptureConfigPanel>,
+    panels: List<JPanel>,
     alwaysOnTop: Boolean,
     onClose: () -> Unit
 ) {

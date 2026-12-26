@@ -1,16 +1,10 @@
 package com.svet.frame
 
 import com.svet.config.CaptureConfig
-import java.awt.AlphaComposite
 import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.Dimension
-import java.awt.Graphics
 import java.awt.Graphics2D
-import java.awt.image.BufferedImage
-import javax.swing.JPanel
-import javax.swing.SwingUtilities
-import kotlin.math.ceil
 
 /**
  * Предпросмотр ленты: цвета светодиодов на экране.
@@ -22,84 +16,19 @@ import kotlin.math.ceil
 class CaptureConfigPanel internal constructor(
     private val captureConfig: CaptureConfig,
     private val musicLayout: MusicLayout? = null
-) : JPanel() {
+) : PreviewPanel(captureConfig.positions.size) {
 
     private val verticalFontAlignCorrection = 3
-    private val colors = IntArray(captureConfig.positions.size)
-    private val paintColors = IntArray(captureConfig.positions.size)
 
-    @Volatile
-    private var hasColors = false
-    private var backBuffer: BufferedImage? = null
-
-    /** Длительность последней перерисовки, мс. */
-    @Volatile
-    var repaintTime = 0L
-        private set
+    /** Цвета кадра, который сейчас рисуется. */
+    private var paintColors = IntArray(0)
 
     init {
         this.preferredSize = Dimension(640, 480)
-        this.isOpaque = false
     }
 
-    /**
-     * Принимает новый кадр, можно вызывать из любого потока.
-     *
-     * @param frame цвета светодиодов 0xRRGGBB
-     */
-    fun showFrame(frame: IntArray) {
-        synchronized(colors) {
-            frame.copyInto(colors)
-        }
-        hasColors = true
-        // перерисовывается всё окно, а не панель: так Swing не стирает его перед кадром
-        SwingUtilities.getWindowAncestor(this)?.repaint()
-    }
-
-    override fun paint(graphics: Graphics) {
-        if (!hasColors) return
-
-        val start = System.currentTimeMillis()
-
-        val screenGraphics = graphics.create() as Graphics2D
-
-        // масштаб экрана (2.0 на Retina), чтобы линии и цифры оставались чёткими
-        val scale = screenGraphics.transform.scaleX
-        val frame = renderFrame(scale)
-
-        // Src заменяет содержимое окна целиком, вместе с прозрачностью
-        screenGraphics.composite = AlphaComposite.Src
-        screenGraphics.drawImage(frame, 0, 0, width, height, null)
-        screenGraphics.dispose()
-
-        repaintTime = System.currentTimeMillis() - start
-    }
-
-    private fun renderFrame(scale: Double): BufferedImage {
-        val bufferWidth = ceil(width * scale).toInt()
-        val bufferHeight = ceil(height * scale).toInt()
-
-        val buffer = backBuffer
-            ?.takeIf { it.width == bufferWidth && it.height == bufferHeight }
-            ?: BufferedImage(bufferWidth, bufferHeight, BufferedImage.TYPE_INT_ARGB_PRE).also { backBuffer = it }
-
-        val g2D = buffer.createGraphics()
-
-        // стираем предыдущий кадр до полной прозрачности
-        g2D.composite = AlphaComposite.Clear
-        g2D.fillRect(0, 0, bufferWidth, bufferHeight)
-        g2D.composite = AlphaComposite.SrcOver
-
-        g2D.scale(scale, scale)
-        g2D.font = font
-
-        // области заданы в координатах экрана, а окно может начинаться не с (0, 0)
-        val origin = locationOnScreen
-        g2D.translate(-origin.x, -origin.y)
-
-        synchronized(colors) {
-            colors.copyInto(paintColors)
-        }
+    override fun draw(g2D: Graphics2D, frame: IntArray) {
+        paintColors = frame
 
         val layout = musicLayout
         if (layout == null) {
@@ -109,9 +38,6 @@ class CaptureConfigPanel internal constructor(
         } else {
             drawMusicRegions(g2D, layout)
         }
-
-        g2D.dispose()
-        return buffer
     }
 
     private fun drawMusicRegions(g2D: Graphics2D, layout: MusicLayout) {

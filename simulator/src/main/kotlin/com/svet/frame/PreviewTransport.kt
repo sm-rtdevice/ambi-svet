@@ -7,7 +7,7 @@ import com.svet.transport.LedTransport
  *
  * @param panels панели, рисующие кадр
  */
-class PreviewTransport(private val panels: List<CaptureConfigPanel>) : LedTransport {
+class PreviewTransport(private val panels: List<PreviewPanel>) : LedTransport {
 
     override fun open(): Boolean = true
 
