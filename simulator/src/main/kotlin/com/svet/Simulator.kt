@@ -5,7 +5,7 @@ import com.svet.config.SvetConfig
 import com.svet.engine.ColorMusicGenerator
 import com.svet.engine.FrameGenerator
 import com.svet.engine.ScreenAmbilightGenerator
-import com.svet.enums.CaptureBackend
+import com.svet.enums.CaptureMethod
 import com.svet.frame.CaptureConfigFrame
 import com.svet.frame.CaptureConfigPanel
 import com.svet.frame.MusicLayout
@@ -34,11 +34,11 @@ private const val ON_TOP_FLAG = "--on-top"
  */
 fun main(args: Array<String>) {
     log.info {
-        if (args.isNotEmpty()) { "Ambient svet configurator started with arguments: ${args.joinToString()}" }
-        else { "Ambient svet configurator started" }
+        if (args.isNotEmpty()) { "Ambient svet simulator started with arguments: ${args.joinToString()}" }
+        else { "Ambient svet simulator started" }
     }
 
-    val params = args.filterNot { CaptureBackend.isFlag(it) }
+    val params = args.filterNot { CaptureMethod.isFlag(it) }
     val mode = params.firstOrNull()?.lowercase() ?: CAPTURE_MODE
     if (mode != CAPTURE_MODE && mode != MUSIC_MODE) {
         log.warn { "Unknown mode '$mode'. Available: $CAPTURE_MODE, $MUSIC_MODE" }
@@ -72,7 +72,7 @@ private fun startPreview(
         else null
     val generator = TimedGenerator(
         music ?: ScreenAmbilightGenerator(
-            ScreenSources.open(CaptureBackend.resolve(args, config.captureBackend), config.captureFrameWidth),
+            ScreenSources.open(CaptureMethod.resolve(args, config.captureMethod), config.captureFrameWidth),
             config
         )
     )

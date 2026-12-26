@@ -7,7 +7,7 @@ private val log = KotlinLogging.logger {}
 /**
  * Способ захвата экрана.
  **/
-enum class CaptureBackend {
+enum class CaptureMethod {
     AUTO,
     NATIVE,
     ROBOT;
@@ -32,7 +32,7 @@ enum class CaptureBackend {
          * @param configValue значение из конфигурации
          * @throws IllegalArgumentException неизвестное значение флага
          */
-        fun resolve(args: Array<String>, configValue: String): CaptureBackend {
+        fun resolve(args: Array<String>, configValue: String): CaptureMethod {
             val flag = args.lastOrNull { isFlag(it) }
             if (flag != null) {
                 return requireNotNull(parse(flag.substringAfter('=', ""))) {
@@ -41,11 +41,11 @@ enum class CaptureBackend {
             }
 
             return parse(configValue) ?: AUTO.also {
-                log.warn { "Unknown capture backend '$configValue' in configuration, using auto" }
+                log.warn { "Unknown capture method '$configValue' in configuration, using auto" }
             }
         }
 
-        private fun parse(value: String): CaptureBackend? =
+        private fun parse(value: String): CaptureMethod? =
             entries.firstOrNull { it.name.equals(value, ignoreCase = true) }
     }
 }

@@ -9,7 +9,7 @@ import com.svet.engine.GradientGenerator
 import com.svet.engine.RandomColorGenerator
 import com.svet.engine.ScreenAmbilightGenerator
 import com.svet.engine.TestLedsGenerator
-import com.svet.enums.CaptureBackend
+import com.svet.enums.CaptureMethod
 import com.svet.enums.ExitStatus
 import com.svet.enums.ProgramMode
 import com.svet.enums.ProgramMode.AUDIO_CAPTURE
@@ -48,7 +48,7 @@ class Svet {
     fun run(args: Array<String>) {
         val captureConfig = SvetConfig.captureConfig()
         // флаги убираются, чтобы не сдвигать позиционные параметры режимов
-        val params = args.filterNot { CaptureBackend.isFlag(it) }.toTypedArray()
+        val params = args.filterNot { CaptureMethod.isFlag(it) }.toTypedArray()
 
         when (ProgramMode.from(ParamParser.parseOptional(params, 0))) {
             CAPTURE -> runPipeline(captureConfig.ledsCount) {
@@ -81,7 +81,7 @@ class Svet {
     private fun openScreenSource(args: Array<String>, captureConfig: CaptureConfig): ScreenSource {
         return try {
             ScreenSources.open(
-                CaptureBackend.resolve(args, captureConfig.captureBackend),
+                CaptureMethod.resolve(args, captureConfig.captureMethod),
                 captureConfig.captureFrameWidth
             )
         } catch (ex: IllegalArgumentException) {

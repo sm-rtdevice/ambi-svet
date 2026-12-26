@@ -1,6 +1,6 @@
 package com.svet.source
 
-import com.svet.enums.CaptureBackend
+import com.svet.enums.CaptureMethod
 import com.svet.pipeline.OutputPipeline
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.util.ServiceLoader
@@ -19,11 +19,11 @@ object ScreenSources {
     /**
      * Открывает источник экрана.
      *
-     * - [CaptureBackend.AUTO]: нативный, а если его нет или он не запустился - Robot;
-     * - [CaptureBackend.NATIVE]: только нативный;
-     * - [CaptureBackend.ROBOT]: только Robot.
+     * - [CaptureMethod.AUTO]: нативный, а если его нет или он не запустился - Robot;
+     * - [CaptureMethod.NATIVE]: только нативный;
+     * - [CaptureMethod.ROBOT]: только Robot.
      *
-     * @param backend способ захвата
+     * @param method способ захвата
      * @param frameWidth ширина кадра нативного захвата; Robot всегда отдаёт кадр размером с экран
      * @param fps наибольшая частота кадров нативного захвата
      * @param providers поставщики нативных источников
@@ -32,17 +32,17 @@ object ScreenSources {
      * @throws IllegalStateException запрошен нативный захват, но он недоступен
      */
     fun open(
-        backend: CaptureBackend,
+        method: CaptureMethod,
         frameWidth: Int = DEFAULT_FRAME_WIDTH,
         fps: Int = OutputPipeline.DEFAULT_FPS,
         providers: Iterable<ScreenSourceProvider> = ServiceLoader.load(ScreenSourceProvider::class.java),
         robot: () -> ScreenSource = ::RobotScreenSource
     ): ScreenSource {
-        val source = when (backend) {
-            CaptureBackend.ROBOT -> robot()
-            CaptureBackend.NATIVE -> openNative(providers, frameWidth, fps)
+        val source = when (method) {
+            CaptureMethod.ROBOT -> robot()
+            CaptureMethod.NATIVE -> openNative(providers, frameWidth, fps)
                 ?: throw IllegalStateException("Native screen capture is not available on this system")
-            CaptureBackend.AUTO -> openNative(providers, frameWidth, fps) ?: robot()
+            CaptureMethod.AUTO -> openNative(providers, frameWidth, fps) ?: robot()
         }
         log.info { "Screen capture: ${source.name}, frame ${source.width}x${source.height}" }
         return source

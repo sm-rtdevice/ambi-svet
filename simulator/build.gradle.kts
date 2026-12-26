@@ -1,6 +1,6 @@
 group = "com.svet"
 version = "0.0.1"
-description = "Application for configuring config capture regions"
+description = "On-screen LED strip simulator for debugging"
 
 plugins {
     java
@@ -32,7 +32,7 @@ tasks.withType<JavaExec>().configureEach {
 tasks.jar {
     manifest {
         attributes(
-            "Main-Class" to "com.svet.ConfiguratorKt"
+            "Main-Class" to "com.svet.SimulatorKt"
         )
     }
 }

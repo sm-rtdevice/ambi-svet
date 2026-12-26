@@ -9,6 +9,12 @@ import kotlin.math.roundToInt
 
 /**
  * Раскладка светодиодов по периметру свободной области экрана для режима цветомузыки.
+ *
+ * Все прямоугольники одного размера: ширина как у верхнего ряда, высота как у боковых сторон.
+ * Крайние прямоугольники верхней и боковых сторон прижаты к их границам, остальные распределены между ними
+ * равномерно. Нижние ряды идут от углов с тем же шагом, что и верхний, поэтому вырез между ними может быть шире
+ * заданного в конфигурации.
+ *
  * @param config количество светодиодов по сторонам и ширина выреза снизу
  * @param area свободная область экрана в экранных координатах
  * @property cells прямоугольники светодиодов в экранных координатах, индекс равен номеру светодиода
@@ -32,42 +38,65 @@ class MusicLayout(config: CaptureConfig, area: Rectangle) {
         val cutout = max(gap, config.bottomCutout * area.width / config.width)
         val bottomWidth = (width - cutout) / 2
 
+        // боковая сторона занимает высоту между верхним и нижним рядами
         val sideCount = max(config.leftCount, config.rightCount)
-        val thickness = minOf(
-            // боковая сторона занимает высоту между верхним и нижним рядами
-            (height - (sideCount + 1) * gap) / (sideCount + 2),
+        val cellHeight = ((height - (sideCount + 1) * gap) / (sideCount + 2)).coerceAtLeast(1)
+
+        // ширина по верхнему ряду; уменьшается, только если нижние ряды с ней не помещаются
+        val cellWidth = minOf(
             cellLength(width, config.topCount),
             cellLength(bottomWidth, config.bottomCountL),
             cellLength(bottomWidth, config.bottomCountR)
-        ).coerceAtLeast(1)
+        ).takeIf { it != Int.MAX_VALUE }?.coerceAtLeast(1) ?: cellHeight
 
-        val bottom = top + height - thickness
-        val right = left + width - thickness
-        val sideTop = top + thickness + gap
-        val sideHeight = height - 2 * (thickness + gap)
+        val bottom = top + height - cellHeight
+        val right = left + width - cellWidth
+        val sideTop = top + cellHeight + gap
+        val sideHeight = height - 2 * (cellHeight + gap)
 
         val result = ArrayList<Rectangle>(config.positions.size)
 
+        fun addHorizontal(offset: Int, y: Int) {
+            result.add(Rectangle(left + offset, y, cellWidth, cellHeight))
+        }
+
+        fun addVertical(count: Int, index: Int, x: Int) {
+            val y = sideTop + cellOffset(sideHeight, cellHeight, count, index)
+            result.add(Rectangle(x, y, cellWidth, cellHeight))
+        }
+
+        // шаг верхнего ряда
+        val topStep =
+            if (config.topCount > 1) (width - cellWidth).toDouble() / (config.topCount - 1)
+            else Double.MAX_VALUE
+
+        // шаг нижнего ряда как у верхнего; меньше, только если ряд не помещается в свою половину
+        fun bottomStep(count: Int): Double =
+            if (count > 1) minOf(topStep, (bottomWidth - cellWidth).toDouble() / (count - 1)) else 0.0
+
+        val bottomStepL = bottomStep(config.bottomCountL)
+        val bottomStepR = bottomStep(config.bottomCountR)
+
         // снизу слева, от центра к краю
         for (i in config.bottomCountL - 1 downTo 0) {
-            result.add(horizontalCell(left, bottomWidth, config.bottomCountL, i, bottom, thickness))
+            addHorizontal((i * bottomStepL).roundToInt(), bottom)
         }
         // слева, снизу вверх
         for (i in config.leftCount - 1 downTo 0) {
-            result.add(verticalCell(sideTop, sideHeight, config.leftCount, i, left, thickness))
+            addVertical(config.leftCount, i, left)
         }
         // сверху, слева направо
         for (i in 0 until config.topCount) {
-            result.add(horizontalCell(left, width, config.topCount, i, top, thickness))
+            addHorizontal(cellOffset(width, cellWidth, config.topCount, i), top)
         }
         // справа, сверху вниз
         for (i in 0 until config.rightCount) {
-            result.add(verticalCell(sideTop, sideHeight, config.rightCount, i, right, thickness))
+            addVertical(config.rightCount, i, right)
         }
-        // снизу справа, от края к центру
-        val bottomRightStart = left + width - bottomWidth
+        // снизу справа, от края к центру; отсчёт от правого угла
         for (i in config.bottomCountR - 1 downTo 0) {
-            result.add(horizontalCell(bottomRightStart, bottomWidth, config.bottomCountR, i, bottom, thickness))
+            val fromCorner = config.bottomCountR - 1 - i
+            addHorizontal((width - cellWidth - fromCorner * bottomStepR).roundToInt(), bottom)
         }
 
         require(result.size == config.positions.size) {
@@ -94,22 +123,17 @@ class MusicLayout(config: CaptureConfig, area: Rectangle) {
         return bounds
     }
 
+    /** Наибольший размер прямоугольника, при котором [count] штук помещаются на стороне длиной [length]. */
     private fun cellLength(length: Int, count: Int): Int =
         if (count > 0) (length - (count - 1) * gap) / count else Int.MAX_VALUE
 
-    /** Смещение прямоугольника [index] от начала стороны: остаток от деления распределяется равномерно. */
-    private fun cellStart(length: Int, count: Int, index: Int): Int =
-        (index * (length + gap).toDouble() / count).roundToInt()
-
-    private fun horizontalCell(start: Int, length: Int, count: Int, index: Int, y: Int, thickness: Int): Rectangle {
-        val from = cellStart(length, count, index)
-        return Rectangle(start + from, y, cellStart(length, count, index + 1) - from - gap, thickness)
-    }
-
-    private fun verticalCell(start: Int, length: Int, count: Int, index: Int, x: Int, thickness: Int): Rectangle {
-        val from = cellStart(length, count, index)
-        return Rectangle(x, start + from, thickness, cellStart(length, count, index + 1) - from - gap)
-    }
+    /**
+     * Смещение прямоугольника [index] от начала стороны: свободное место делится на зазоры поровну.
+     * Единственный прямоугольник ставится по центру.
+     */
+    private fun cellOffset(length: Int, size: Int, count: Int, index: Int): Int =
+        if (count > 1) (index * (length - size).toDouble() / (count - 1)).roundToInt()
+        else (length - size) / 2
 
     /**
      * @property MIN_GAP наименьший зазор между прямоугольниками

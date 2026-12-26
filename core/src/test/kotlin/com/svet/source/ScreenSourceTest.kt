@@ -2,7 +2,7 @@ package com.svet.source
 
 import com.svet.config.CaptureConfig
 import com.svet.engine.AmbilightEngine
-import com.svet.enums.CaptureBackend
+import com.svet.enums.CaptureMethod
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -12,11 +12,11 @@ class ScreenSourceTest {
 
     @Test
     fun flagOverridesConfiguration() {
-        assertEquals(CaptureBackend.ROBOT, CaptureBackend.resolve(arrayOf("0", "--capture=Robot"), "native"))
-        assertEquals(CaptureBackend.NATIVE, CaptureBackend.resolve(emptyArray(), "native"))
-        assertEquals(CaptureBackend.AUTO, CaptureBackend.resolve(emptyArray(), "unknown"))
+        assertEquals(CaptureMethod.ROBOT, CaptureMethod.resolve(arrayOf("0", "--capture=Robot"), "native"))
+        assertEquals(CaptureMethod.NATIVE, CaptureMethod.resolve(emptyArray(), "native"))
+        assertEquals(CaptureMethod.AUTO, CaptureMethod.resolve(emptyArray(), "unknown"))
         assertThrows(IllegalArgumentException::class.java) {
-            CaptureBackend.resolve(arrayOf("--capture"), "auto")
+            CaptureMethod.resolve(arrayOf("--capture"), "auto")
         }
     }
 
@@ -25,15 +25,15 @@ class ScreenSourceTest {
         val native = provider("native") { FakeSource("native") }
         val broken = provider("broken") { error("no permission") }
 
-        assertEquals("native", open(CaptureBackend.AUTO, native).name)
-        assertEquals("robot", open(CaptureBackend.AUTO, broken).name)
-        assertEquals("robot", open(CaptureBackend.AUTO).name)
-        assertEquals("robot", open(CaptureBackend.ROBOT, native).name)
+        assertEquals("native", open(CaptureMethod.AUTO, native).name)
+        assertEquals("robot", open(CaptureMethod.AUTO, broken).name)
+        assertEquals("robot", open(CaptureMethod.AUTO).name)
+        assertEquals("robot", open(CaptureMethod.ROBOT, native).name)
     }
 
     @Test
     fun nativeDoesNotFallBackToRobot() {
-        assertThrows(IllegalStateException::class.java) { open(CaptureBackend.NATIVE) }
+        assertThrows(IllegalStateException::class.java) { open(CaptureMethod.NATIVE) }
     }
 
     @Test
@@ -70,8 +70,8 @@ class ScreenSourceTest {
         assertEquals(CaptureConfig.Position(position.x * 2, position.y * 2), config.positions[40])
     }
 
-    private fun open(backend: CaptureBackend, vararg providers: ScreenSourceProvider): ScreenSource =
-        ScreenSources.open(backend, providers = providers.asList()) { FakeSource("robot") }
+    private fun open(method: CaptureMethod, vararg providers: ScreenSourceProvider): ScreenSource =
+        ScreenSources.open(method, providers = providers.asList()) { FakeSource("robot") }
 
     private fun provider(providerName: String, factory: () -> ScreenSource) = object : ScreenSourceProvider {
         override val name = providerName
