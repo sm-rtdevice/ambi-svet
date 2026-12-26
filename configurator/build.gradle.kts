@@ -18,6 +18,7 @@ dependencies {
     implementation(project(":core"))
     runtimeOnly(project(":screen:macos"))
     runtimeOnly(project(":screen:windows"))
+    runtimeOnly(project(":screen:linux"))
 
     implementation(libs.kotlin.logging.jvm)
     implementation(libs.logback.classic)

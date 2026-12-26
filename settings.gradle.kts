@@ -4,6 +4,7 @@ include(":app")
 include(":configurator")
 include(":screen:macos")
 include(":screen:windows")
+include(":screen:linux")
 
 dependencyResolutionManagement {
     repositories {
