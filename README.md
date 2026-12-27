@@ -119,12 +119,15 @@ xcode-select --install
 gradle :screen:macos:compileSwift
 ```
 
-**Linux (Ubuntu)**:
+**Linux (Ubuntu)** - нужны компилятор и файлы для разработки PipeWire и GLib:
 
 ```bash
 sudo apt install gcc pkg-config libpipewire-0.3-dev libglib2.0-dev
 gradle :screen:linux:compileNative
 ```
+
+Без этих пакетов `gradle build` на Linux завершается ошибкой в задаче `:screen:linux:compileNative`. Проверка
+результата и разбор ошибок: [сборка библиотеки захвата для Linux](screen/linux/README.md).
 
 **Windows** - дополнительных инструментов не нужно, модуль написан на Kotlin.
 
