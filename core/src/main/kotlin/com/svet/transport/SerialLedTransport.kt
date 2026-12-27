@@ -33,10 +33,10 @@ class SerialLedTransport(
             }
         }
 
-        log.info { "Connect to port ${config.portNumber}" }
+        log.info { "Connect to port ${config.portNumber} at ${config.baudRate} baud" }
         return try {
             val serialPort = SerialPort.getCommPort(config.portNumber)
-            serialPort.setComPortParameters(BAUD_RATE, DATA_BITS, SerialPort.ONE_STOP_BIT, SerialPort.NO_PARITY)
+            serialPort.setComPortParameters(config.baudRate, DATA_BITS, SerialPort.ONE_STOP_BIT, SerialPort.NO_PARITY)
             // без блокирующей записи кадр может уйти не целиком; таймаут действует только в Windows
             serialPort.setComPortTimeouts(SerialPort.TIMEOUT_WRITE_BLOCKING, 0, WRITE_TIMEOUT_MILLIS)
 
@@ -72,6 +72,23 @@ class SerialLedTransport(
         val sent = write(serialPort, packet)
         awaitDrain(serialPort)
         return sent
+    }
+
+    /**
+     * Запрашивает сведения об устройстве.
+     *
+     * @return null, если устройство не ответило
+     */
+    fun identify(): DeviceInfo? {
+        val serialPort = port ?: return null
+        repeat(IDENTIFY_ATTEMPTS) {
+            // приветствие после перезагрузки и прежние ответы не нужны
+            discardInput(serialPort)
+            if (sendCommand(AdaPacket.identify())) {
+                readDeviceInfo(serialPort)?.let { return it }
+            }
+        }
+        return null
     }
 
     /** Гасит ленту и дожидается передачи данных. */
@@ -111,6 +128,36 @@ class SerialLedTransport(
         return false
     }
 
+    private fun discardInput(serialPort: SerialPort) {
+        val buffer = ByteArray(READ_BUFFER_SIZE)
+        var discarded = 0
+        // ограничение на случай устройства, которое передаёт без остановки
+        while (discarded < MAX_RESPONSE_LENGTH && serialPort.bytesAvailable() > 0) {
+            val count = serialPort.readBytes(buffer, minOf(serialPort.bytesAvailable(), buffer.size))
+            if (count <= 0) return
+            discarded += count
+        }
+    }
+
+    private fun readDeviceInfo(serialPort: SerialPort): DeviceInfo? {
+        val received = StringBuilder()
+        val buffer = ByteArray(READ_BUFFER_SIZE)
+        val deadline = System.currentTimeMillis() + RESPONSE_TIMEOUT_MILLIS
+        while (System.currentTimeMillis() < deadline && received.length < MAX_RESPONSE_LENGTH) {
+            val available = serialPort.bytesAvailable()
+            if (available <= 0) {
+                Thread.sleep(1)
+                continue
+            }
+            val count = serialPort.readBytes(buffer, minOf(available, buffer.size))
+            if (count > 0) {
+                received.append(String(buffer, 0, count, Charsets.US_ASCII))
+                DeviceInfo.find(received)?.let { return it }
+            }
+        }
+        return null
+    }
+
     private fun awaitDrain(serialPort: SerialPort) {
         val deadline = System.currentTimeMillis() + DRAIN_TIMEOUT_MILLIS
         while (serialPort.bytesAwaitingWrite() > 0 && System.currentTimeMillis() < deadline) {
@@ -121,18 +168,24 @@ class SerialLedTransport(
     }
 
     /**
-     * @property BAUD_RATE скорость порта, совпадает со скоростью в прошивке
      * @property DATA_BITS количество бит данных
      * @property WRITE_TIMEOUT_MILLIS предельное время записи пакета
      * @property DRAIN_TIMEOUT_MILLIS предельное ожидание опустошения выходной очереди
      * @property ADAPTER_DELAY_MILLIS пауза на передачу из буфера USB-адаптера
+     * @property IDENTIFY_ATTEMPTS количество запросов идентификации
+     * @property RESPONSE_TIMEOUT_MILLIS ожидание ответа на один запрос
+     * @property READ_BUFFER_SIZE размер буфера чтения
+     * @property MAX_RESPONSE_LENGTH предельный объём данных, среди которых ищется ответ
      */
     companion object {
-        private const val BAUD_RATE = 115_200
         private const val DATA_BITS = 8
         private const val WRITE_TIMEOUT_MILLIS = 500
         private const val DRAIN_TIMEOUT_MILLIS = 500L
         private const val ADAPTER_DELAY_MILLIS = 50L
+        private const val IDENTIFY_ATTEMPTS = 3
+        private const val RESPONSE_TIMEOUT_MILLIS = 500L
+        private const val READ_BUFFER_SIZE = 256
+        private const val MAX_RESPONSE_LENGTH = 1024
 
         /**
          * Регистрирует обработчик завершения программы, который выполнится до того,

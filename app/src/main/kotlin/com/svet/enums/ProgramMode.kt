@@ -18,6 +18,8 @@ enum class ProgramMode(val mode: Int) {
     GRADIENT(10),
     TEST_LEDS(11),
     AUDIO_CAPTURE(12),
+    SET_SMOOTH_MODE(13),
+    DEVICE_INFO(14),
     TEST_MODE(999);
 
     companion object {

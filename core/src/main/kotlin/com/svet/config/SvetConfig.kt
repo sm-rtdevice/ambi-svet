@@ -25,6 +25,15 @@ object SvetConfig {
             ConnectConfig::class.java
         ) ?: ConnectConfig()
 
+        if (config.baudRate <= 0) {
+            log.warn { "Invalid baudRate ${config.baudRate}, using ${ConnectConfig.DEFAULT_BAUD_RATE}" }
+            config.baudRate = ConnectConfig.DEFAULT_BAUD_RATE
+        }
+        if (config.fps <= 0) {
+            log.warn { "Invalid fps ${config.fps}, using ${ConnectConfig.DEFAULT_FPS}" }
+            config.fps = ConnectConfig.DEFAULT_FPS
+        }
+
         log.debug { "Loading connect configuration done" }
         return config
     }

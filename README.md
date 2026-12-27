@@ -34,6 +34,20 @@ dmesg | grep -i serial dmesg | grep -i FTDI
 gradle :app:run --args="--capture=robot"
 ```
 
+### контроллер ленты:
+`config/connect-config.json`: `portNumber`, `baudRate` и `fps`.
+
+| Контроллер | baudRate | fps |
+|---|---|---|
+| Arduino Nano | 115200 | до 30 |
+| ESP32-C3 | 460800 | до 60 |
+
+Команды контроллеру (первые аргументы приложения): `13 0|1` - плавный переход между кадрами
+(только ESP32-C3), `14` - сведения об устройстве.
+```
+gradle :app:run --args="14"
+```
+
 ### запуск фоновой подсветки:
 ```
 java -jar app-0.0.1-jar-with-dependencies.jar
