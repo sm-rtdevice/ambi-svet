@@ -25,9 +25,10 @@ internal interface CaptureSession : AutoCloseable {
     /**
      * Копирует новый кадр в [target]; если нового нет, [target] не меняется.
      *
+     * @return false, если нового кадра нет
      * @throws IllegalStateException захват потерян
      */
-    fun grab(target: IntArray)
+    fun grab(target: IntArray): Boolean
 
     /** Прерывает [start] из другого потока. */
     fun cancel()

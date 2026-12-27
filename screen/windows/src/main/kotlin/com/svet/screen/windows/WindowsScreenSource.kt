@@ -26,6 +26,9 @@ internal class WindowsScreenSource(
     override val width: Int = session!!.width
     override val height: Int = session!!.height
 
+    override var frameNumber = 0L
+        private set
+
     private val pixels = IntArray(width * height)
     private val lock = Any()
     private var closed = false
@@ -36,7 +39,7 @@ internal class WindowsScreenSource(
         val current = session ?: reopen()
         if (current != null) {
             try {
-                current.grab(pixels, width, height)
+                if (current.grab(pixels, width, height)) frameNumber++
             } catch (ex: RuntimeException) {
                 log.warn { "Screen capture interrupted: ${ex.message}" }
                 current.close()

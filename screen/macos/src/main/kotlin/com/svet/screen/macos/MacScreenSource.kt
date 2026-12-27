@@ -26,6 +26,9 @@ internal class MacScreenSource(
     override val width: Int = size.first
     override val height: Int = size.second
 
+    override var frameNumber = 0L
+        private set
+
     private val pixels = IntArray(width * height)
     private val arena = Arena.ofShared()
     private val buffer = arena.allocate(JAVA_INT, pixels.size.toLong())
@@ -38,6 +41,7 @@ internal class MacScreenSource(
         check(status >= 0) { "Screen capture stream stopped" }
         if (status > 0) {
             MemorySegment.copy(buffer, JAVA_INT, 0L, pixels, 0, pixels.size)
+            frameNumber++
         }
         pixels
     }

@@ -23,10 +23,15 @@ class RobotScreenSource : ScreenSource {
     override val width: Int = screenRect.width
     override val height: Int = screenRect.height
 
+    // Robot на каждый вызов захватывает экран заново
+    override var frameNumber = 0L
+        private set
+
     private var fallbackPixels: IntArray? = null
 
     override fun capture(): IntArray {
         val image = robot.createScreenCapture(screenRect)
+        frameNumber++
         return directPixels(image) ?: copyPixels(image)
     }
 

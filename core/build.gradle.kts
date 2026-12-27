@@ -41,6 +41,10 @@ dependencies {
     implementation(libs.jtransforms)
 
     "benchmarkImplementation"(libs.kotlinx.benchmark.runtime)
+    // нативный захват для NativeScreenCaptureBenchmark, находится через ServiceLoader
+    "benchmarkRuntimeOnly"(project(":screen:macos"))
+    "benchmarkRuntimeOnly"(project(":screen:windows"))
+    "benchmarkRuntimeOnly"(project(":screen:linux"))
 
     testImplementation(libs.junit.jupiter.api)
     testRuntimeOnly(libs.junit.jupiter.engine)
@@ -68,6 +72,14 @@ benchmark {
             iterationTimeUnit = "s"
             include("ScreenCapture")
         }
+        // только нативный захват, без сравнения с Robot
+        register("nativeCapture") {
+            warmups = 3
+            iterations = 5
+            iterationTime = 2
+            iterationTimeUnit = "s"
+            include("NativeScreenCapture")
+        }
         // быстрая проверка, что все бенчмарки запускаются
         register("smoke") {
             warmups = 1
@@ -76,6 +88,18 @@ benchmark {
             iterationTimeUnit = "ms"
             exclude("ScreenCapture")
         }
+    }
+}
+
+// Убирает из отчёта предупреждения JVM. Аргументы задачи форк JMH получает по наследству.
+tasks.withType<JavaExec>().configureEach {
+    if (name.endsWith("Benchmark")) {
+        jvmArgs(
+            // FFM нативного захвата
+            "--enable-native-access=ALL-UNNAMED",
+            // sun.misc.Unsafe внутри JMH
+            "--sun-misc-unsafe-memory-access=allow"
+        )
     }
 }
 

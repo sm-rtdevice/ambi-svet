@@ -39,12 +39,13 @@ internal class PortalCaptureSession(
         buffer = arena.allocate(JAVA_INT, width.toLong() * height)
     }
 
-    override fun grab(target: IntArray) {
+    override fun grab(target: IntArray): Boolean {
         val status = library.copyFrame(session, buffer, width * height)
         check(status >= 0) { "Screen capture stream stopped" }
         if (status > 0) {
             MemorySegment.copy(buffer, JAVA_INT, 0L, target, 0, width * height)
         }
+        return status > 0
     }
 
     override fun cancel() {

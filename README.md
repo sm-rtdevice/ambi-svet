@@ -85,7 +85,7 @@
 | [kotlin-logging](https://github.com/oshai/kotlin-logging) | 8.0.7 | логирование | Apache 2.0 |
 | [Logback](https://logback.qos.ch) | 1.6.10 | вывод логов | EPL или LGPL 2.1 |
 | [kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) | 1.11.0 | подключена в `core` | Apache 2.0 |
-| [kotlinx-benchmark](https://github.com/Kotlin/kotlinx-benchmark) | 0.5.0 | бенчмарки | Apache 2.0 |
+| [kotlinx-benchmark](https://github.com/Kotlin/kotlinx-benchmark) | 0.6.0 | бенчмарки | Apache 2.0 |
 | [JUnit](https://junit.org) | 6.1.3 | тесты | EPL 2.0 |
 
 Библиотеки прошивок:
@@ -201,13 +201,28 @@ gradle :app:run --args="14"
 
 ### Бенчмарки
 
-```bash
-gradle :core:benchmarkSmokeBenchmark     # быстрая проверка
-gradle :core:benchmarkBenchmark          # алгоритмы
-gradle :core:benchmarkCaptureBenchmark   # захват через Robot
-```
+Бенчмарки JMH лежат в `core/src/benchmark` и в сборку приложения не входят.
+
+| Команда | Что измеряет |
+|---|---|
+| `gradle :core:benchmarkSmokeBenchmark` | быстрая проверка, что бенчмарки алгоритмов запускаются |
+| `gradle :core:benchmarkBenchmark` | алгоритмы: усреднение цветов, звук, эффекты, конвейер вывода |
+| `gradle :core:benchmarkCaptureBenchmark` | захват экрана: нативный и Robot |
+| `gradle :core:benchmarkNativeCaptureBenchmark` | только нативный захват |
 
 Отчёты: `core/build/reports/benchmarks/`.
+
+Захват экрана:
+
+- нужен графический сеанс; на macOS - разрешение на запись экрана для терминала или IDE;
+- на время замера нативного захвата в левом верхнем углу мигает окно, его не нужно перекрывать;
+- на Linux в диалоге портала выберите монитор с этим окном. Рабочий каталог бенчмарков - `core`, поэтому токен доступа
+  хранится в `core/config`, отдельно от токена приложения.
+
+Результаты нативного захвата:
+
+- `nextFrame` - время до следующего нового кадра, не меньше периода `targetFps` (30, 60, 120) и обновления монитора;
+- `latestFrame` - цена вызова `capture()`, когда нового кадра обычно нет.
 
 ## Конвейер обработки данных
 

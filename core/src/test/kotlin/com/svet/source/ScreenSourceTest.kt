@@ -84,6 +84,7 @@ class ScreenSourceTest {
     private class FakeSource(override val name: String) : ScreenSource {
         override val width = 1
         override val height = 1
+        override val frameNumber = 0L
 
         override fun capture() = IntArray(1)
     }

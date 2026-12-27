@@ -82,9 +82,10 @@ class LinuxScreenSourceTest {
             number = ++started
         }
 
-        override fun grab(target: IntArray) {
+        override fun grab(target: IntArray): Boolean {
             check(!lost) { "lost" }
             target[0] = number
+            return true
         }
 
         override fun cancel() = Unit
