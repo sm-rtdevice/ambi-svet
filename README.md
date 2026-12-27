@@ -119,6 +119,8 @@ xcode-select --install
 gradle :screen:macos:compileSwift
 ```
 
+Разрешение на запись экрана, проверка результата и разбор ошибок: [сборка библиотеки захвата для macOS](screen/macos/README.md).
+
 **Linux (Ubuntu)** - нужны компилятор и файлы для разработки PipeWire и GLib:
 
 ```bash
