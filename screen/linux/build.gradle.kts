@@ -26,6 +26,8 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // тесты вызывают нативный код через FFM
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
 // C-библиотека собирается только на Linux и попадает в ресурсы jar: native/libsvetscreen.so

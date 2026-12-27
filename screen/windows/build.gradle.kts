@@ -27,4 +27,6 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // тесты вызывают нативный код через FFM
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
 }

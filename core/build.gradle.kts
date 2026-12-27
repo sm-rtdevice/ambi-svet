@@ -81,4 +81,6 @@ benchmark {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // jSerialComm загружает нативную библиотеку
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
