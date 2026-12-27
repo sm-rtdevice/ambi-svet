@@ -22,6 +22,21 @@ class ConfigsTest {
     }
 
     @Test
+    fun portIsSearchedByDefault() {
+        Assertions.assertTrue(ConnectConfig().usesAutoPort())
+    }
+
+    @Test
+    fun autoPortSurvivesSaving(@TempDir directory: Path) {
+        val file = directory.resolve("connect-config.json").toString()
+        ConfigHelper.save(file, ConnectConfig().apply { portNumber = "AUTO" })
+
+        val config = requireNotNull(ConfigHelper.load(file, ConnectConfig::class.java))
+
+        Assertions.assertTrue(config.usesAutoPort())
+    }
+
+    @Test
     fun oldConnectConfigGetsDefaultSpeed(@TempDir directory: Path) {
         val file = directory.resolve("connect-config.json")
         Files.writeString(file, """{"portNumber":"COM3","detectPorts":false,"arduinoRebootTimeout":1500}""")

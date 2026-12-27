@@ -2,12 +2,16 @@ package com.svet.transport
 
 import com.fazecast.jSerialComm.SerialPort
 import com.svet.config.ConnectConfig
+import com.svet.config.SvetConfig
 import io.github.oshai.kotlinlogging.KotlinLogging
 
 private val log = KotlinLogging.logger {}
 
 /**
  * Вывод на контроллер ленты через последовательный порт (jSerialComm).
+ *
+ * Если порт в конфигурации задан как [ConnectConfig.AUTO_PORT], при открытии выполняется поиск контроллера:
+ * скорость берётся та, на которой он ответил, а частота кадров - из его ответа.
  *
  * @param config параметры подключения
  * @param ledsCount количество светодиодов в кадре
@@ -19,7 +23,16 @@ class SerialLedTransport(
 
     private val encoder = AdaFrameEncoder(ledsCount)
     private var port: SerialPort? = null
+    private var portName = config.portNumber
     private var writeFailed = false
+
+    /** Скорость открытого порта. */
+    var baudRate = config.baudRate
+        private set
+
+    /** Частота кадров для этого контроллера. */
+    var fps = config.fps
+        private set
 
     override fun open(): Boolean {
         if (config.detectPorts) {
@@ -29,28 +42,17 @@ class SerialLedTransport(
                 return false
             }
             ports.forEach {
-                log.info { "Available com port: ${it.systemPortPath} (${it.descriptivePortName})" }
+                log.info {
+                    "Available com port: ${it.systemPortPath} (${it.descriptivePortName}), " +
+                        "VID:PID ${usbId(it.vendorID)}:${usbId(it.productID)}"
+                }
             }
         }
 
-        log.info { "Connect to port ${config.portNumber} at ${config.baudRate} baud" }
         return try {
-            val serialPort = SerialPort.getCommPort(config.portNumber)
-            serialPort.setComPortParameters(config.baudRate, DATA_BITS, SerialPort.ONE_STOP_BIT, SerialPort.NO_PARITY)
-            // без блокирующей записи кадр может уйти не целиком; таймаут действует только в Windows
-            serialPort.setComPortTimeouts(SerialPort.TIMEOUT_WRITE_BLOCKING, 0, WRITE_TIMEOUT_MILLIS)
-
-            if (!serialPort.openPort()) {
-                log.error { "Connect to port ${config.portNumber} failed, error code ${serialPort.lastErrorCode}" }
-                return false
-            }
-            port = serialPort
-            // контроллер перезагружается при открытии порта
-            Thread.sleep(config.arduinoRebootTimeout)
-            log.info { "Connect to port ${config.portNumber} success" }
-            true
+            if (config.usesAutoPort()) search() else connect()
         } catch (ex: Exception) {
-            log.error(ex) { "Connect to port ${config.portNumber}" }
+            log.error(ex) { "Connect to port $portName" }
             false
         }
     }
@@ -69,9 +71,7 @@ class SerialLedTransport(
      */
     fun sendCommand(packet: ByteArray): Boolean {
         val serialPort = port ?: return false
-        val sent = write(serialPort, packet)
-        awaitDrain(serialPort)
-        return sent
+        return sendCommand(serialPort, packet)
     }
 
     /**
@@ -81,14 +81,7 @@ class SerialLedTransport(
      */
     fun identify(): DeviceInfo? {
         val serialPort = port ?: return null
-        repeat(IDENTIFY_ATTEMPTS) {
-            // приветствие после перезагрузки и прежние ответы не нужны
-            discardInput(serialPort)
-            if (sendCommand(AdaPacket.identify())) {
-                readDeviceInfo(serialPort)?.let { return it }
-            }
-        }
-        return null
+        return identify(serialPort)
     }
 
     /** Гасит ленту и дожидается передачи данных. */
@@ -100,7 +93,7 @@ class SerialLedTransport(
             write(serialPort, encoder.encode(IntArray(ledsCount)))
             awaitDrain(serialPort)
         } catch (ex: Exception) {
-            log.error(ex) { "Send black frame to port ${config.portNumber}" }
+            log.error(ex) { "Send black frame to port $portName" }
         }
     }
 
@@ -108,11 +101,98 @@ class SerialLedTransport(
         val serialPort = port ?: return
         if (!serialPort.isOpen) return
         if (serialPort.closePort()) {
-            log.info { "Disconnect from port ${config.portNumber} success" }
+            log.info { "Disconnect from port $portName success" }
         } else {
-            log.error { "Disconnect from port ${config.portNumber} failed, error code ${serialPort.lastErrorCode}" }
+            log.error { "Disconnect from port $portName failed, error code ${serialPort.lastErrorCode}" }
         }
     }
+
+    private fun connect(): Boolean {
+        log.info { "Connect to port $portName at $baudRate baud" }
+        port = openPort(portName, baudRate) ?: return false
+        log.info { "Connect to port $portName success" }
+        return true
+    }
+
+    private fun search(): Boolean {
+        val ports = SerialPort.getCommPorts().map {
+            PortInfo(it.systemPortPath, it.vendorID, it.productID, "${it.descriptivePortName} ${it.portDescription}")
+        }
+        val candidates = PortSearch.candidates(ports, SvetConfig.lastPort())
+        if (candidates.isEmpty()) {
+            log.error { "Controller search: no port with a known USB-UART bridge" }
+            return false
+        }
+        if (candidates.any { probe(it) }) return true
+
+        log.error { "Controller search: no device responded. Check the cable and firmware version" }
+        return false
+    }
+
+    // порт открывается один раз, чтобы не перезагружать контроллер на каждой скорости
+    private fun probe(candidate: PortCandidate): Boolean {
+        log.info { "Controller search: check port ${candidate.path}" }
+        portName = candidate.path
+        val serialPort = try {
+            openPort(candidate.path, candidate.baudRates.first())
+        } catch (ex: Exception) {
+            log.warn(ex) { "Connect to port ${candidate.path}" }
+            null
+        } ?: return false
+
+        var found = false
+        try {
+            for (rate in candidate.baudRates) {
+                if (!serialPort.setBaudRate(rate)) continue
+                val info = identify(serialPort) ?: continue
+
+                port = serialPort
+                baudRate = rate
+                if (info.maxFps > 0) fps = info.maxFps
+                found = true
+                SvetConfig.lastPort(candidate.path)
+                log.info { "Controller ${info.board} found on port $portName at $rate baud, $fps fps" }
+                break
+            }
+        } finally {
+            if (!found) serialPort.closePort()
+        }
+        return found
+    }
+
+    private fun openPort(name: String, rate: Int): SerialPort? {
+        val serialPort = SerialPort.getCommPort(name)
+        serialPort.setComPortParameters(rate, DATA_BITS, SerialPort.ONE_STOP_BIT, SerialPort.NO_PARITY)
+        // без блокирующей записи кадр может уйти не целиком; таймаут действует только в Windows
+        serialPort.setComPortTimeouts(SerialPort.TIMEOUT_WRITE_BLOCKING, 0, WRITE_TIMEOUT_MILLIS)
+
+        if (!serialPort.openPort()) {
+            log.error { "Connect to port $name failed, error code ${serialPort.lastErrorCode}" }
+            return null
+        }
+        // контроллер перезагружается при открытии порта
+        Thread.sleep(config.arduinoRebootTimeout)
+        return serialPort
+    }
+
+    private fun sendCommand(serialPort: SerialPort, packet: ByteArray): Boolean {
+        val sent = write(serialPort, packet)
+        awaitDrain(serialPort)
+        return sent
+    }
+
+    private fun identify(serialPort: SerialPort): DeviceInfo? {
+        repeat(IDENTIFY_ATTEMPTS) {
+            // приветствие после перезагрузки и прежние ответы не нужны
+            discardInput(serialPort)
+            if (sendCommand(serialPort, AdaPacket.identify())) {
+                readDeviceInfo(serialPort)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun usbId(id: Int): String = if (id > 0) "%04X".format(id) else "----"
 
     private fun write(serialPort: SerialPort, packet: ByteArray): Boolean {
         val written = serialPort.writeBytes(packet, packet.size)
@@ -123,7 +203,7 @@ class SerialLedTransport(
         // вызывается в горячем цикле: сообщаем только о первом сбое подряд
         if (!writeFailed) {
             writeFailed = true
-            log.warn { "Write to port ${config.portNumber} failed: $written of ${packet.size} bytes" }
+            log.warn { "Write to port $portName failed: $written of ${packet.size} bytes" }
         }
         return false
     }

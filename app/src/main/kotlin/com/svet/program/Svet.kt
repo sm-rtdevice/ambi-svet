@@ -1,7 +1,6 @@
 package com.svet.program
 
 import com.svet.config.CaptureConfig
-import com.svet.config.ConnectConfig
 import com.svet.config.SvetConfig
 import com.svet.engine.BlinkGenerator
 import com.svet.engine.ColorMusicGenerator
@@ -100,10 +99,10 @@ class Svet {
 
     private fun runPipeline(ledsCount: Int, createGenerator: () -> FrameGenerator) {
         val generator = createGenerator()
-        val connectConfig = SvetConfig.connectConfig()
-        checkFrameRate(connectConfig, ledsCount)
-        val transport = openTransport(ledsCount, connectConfig)
-        val pipeline = OutputPipeline(generator, transport, ledsCount, fps = connectConfig.fps)
+        val transport = openTransport(ledsCount)
+        // при поиске контроллера скорость и частота известны только после открытия порта
+        checkFrameRate(transport.baudRate, transport.fps, ledsCount)
+        val pipeline = OutputPipeline(generator, transport, ledsCount, fps = transport.fps)
 
         val lock = Any()
         var stopped = false
@@ -128,10 +127,10 @@ class Svet {
     }
 
     // порт передаёт байт за 10 бит, кадр - заголовок из 6 байт и по 3 байта на светодиод
-    private fun checkFrameRate(connectConfig: ConnectConfig, ledsCount: Int) {
-        val portFps = connectConfig.baudRate / (10 * (6 + 3 * ledsCount))
-        if (connectConfig.fps > portFps) {
-            log.warn { "fps ${connectConfig.fps} is too high for ${connectConfig.baudRate} baud: up to $portFps fps" }
+    private fun checkFrameRate(baudRate: Int, fps: Int, ledsCount: Int) {
+        val portFps = baudRate / (10 * (6 + 3 * ledsCount))
+        if (fps > portFps) {
+            log.warn { "fps $fps is too high for $baudRate baud: up to $portFps fps" }
         }
     }
 
@@ -211,11 +210,8 @@ class Svet {
         }
     }
 
-    private fun openTransport(
-        ledsCount: Int,
-        connectConfig: ConnectConfig = SvetConfig.connectConfig()
-    ): SerialLedTransport {
-        val transport = SerialLedTransport(connectConfig, ledsCount)
+    private fun openTransport(ledsCount: Int): SerialLedTransport {
+        val transport = SerialLedTransport(SvetConfig.connectConfig(), ledsCount)
         if (!transport.open()) {
             transport.close()
             exitProcess(ExitStatus.NOT_SUPPORTED.status)

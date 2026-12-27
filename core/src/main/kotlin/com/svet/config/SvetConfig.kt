@@ -17,6 +17,7 @@ object SvetConfig {
     private const val CONNECT_CONFIG_FILE_NAME = "connect-config.json"
     private const val CAPTURE_CONFIG_FILE_NAME = "capture-config.json"
     private const val SCREEN_CAST_TOKEN_FILE_NAME = "screencast-token"
+    private const val LAST_PORT_FILE_NAME = "last-port"
 
     fun connectConfig(): ConnectConfig {
         log.debug { "Loading connect configuration..." }
@@ -83,6 +84,27 @@ object SvetConfig {
             Files.writeString(Paths.get(CONFIG_DIRECTORY, SCREEN_CAST_TOKEN_FILE_NAME), token)
         } catch (ex: IOException) {
             log.error(ex) { "Error during saving screen cast token" }
+        }
+    }
+
+    /** Порт, на котором контроллер был найден в прошлый раз; пустая строка, если его нет. */
+    fun lastPort(): String {
+        val file = Paths.get(CONFIG_DIRECTORY, LAST_PORT_FILE_NAME)
+        return try {
+            if (Files.exists(file)) Files.readString(file).trim() else ""
+        } catch (ex: IOException) {
+            log.warn(ex) { "Error during loading last port" }
+            ""
+        }
+    }
+
+    /** Запоминает порт найденного контроллера. */
+    fun lastPort(port: String) {
+        try {
+            Files.createDirectories(Paths.get(CONFIG_DIRECTORY))
+            Files.writeString(Paths.get(CONFIG_DIRECTORY, LAST_PORT_FILE_NAME), port)
+        } catch (ex: IOException) {
+            log.warn(ex) { "Error during saving last port" }
         }
     }
 
