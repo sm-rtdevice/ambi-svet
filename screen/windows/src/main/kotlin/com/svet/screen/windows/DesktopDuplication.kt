@@ -93,7 +93,7 @@ internal class DesktopDuplication(
     private fun open() {
         check("CreateDXGIFactory1", library.createFactory(Com.guid(IID_FACTORY_1, arena), result))
         val factory = keep(ComObject(result.get(ADDRESS, 0)))
-        val (adapter, output) = primaryOutput(factory)
+        val [adapter, output] = primaryOutput(factory)
 
         val contextResult = arena.allocate(ADDRESS)
         check("D3D11CreateDevice", library.createDevice(adapter.pointer, result, contextResult))

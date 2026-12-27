@@ -25,17 +25,17 @@ class AmbilightEngine(
 
     init {
         for (i in config.positions.indices) {
-            val position = config.positions[i]
+            (val x, val y) = config.positions[i]
 
-            val left = scale(position.x, frameWidth, config.width).coerceIn(0, frameWidth - 1)
-            val top = scale(position.y, frameHeight, config.height).coerceIn(0, frameHeight - 1)
+            val left = scale(x, frameWidth, config.width).coerceIn(0, frameWidth - 1)
+            val top = scale(y, frameHeight, config.height).coerceIn(0, frameHeight - 1)
 
             // в уменьшенном кадре область не меньше одного пикселя
             lefts[i] = left
             tops[i] = top
-            rights[i] = scale(position.x + config.captureRegionWidth, frameWidth, config.width)
+            rights[i] = scale(x + config.captureRegionWidth, frameWidth, config.width)
                 .coerceIn(left + 1, frameWidth)
-            bottoms[i] = scale(position.y + config.captureRegionHeight, frameHeight, config.height)
+            bottoms[i] = scale(y + config.captureRegionHeight, frameHeight, config.height)
                 .coerceIn(top + 1, frameHeight)
         }
     }

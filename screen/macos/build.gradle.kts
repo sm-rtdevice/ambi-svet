@@ -20,6 +20,7 @@ dependencies {
 
 // Swift-библиотека собирается только на macOS и попадает в ресурсы jar: native/libsvetscreen.dylib
 val compileSwift = tasks.register<Exec>("compileSwift") {
+    description = "compile native capture library for macOS"
     val macOs = System.getProperty("os.name").startsWith("Mac")
     val source = layout.projectDirectory.file("src/main/swift/ScreenCapture.swift").asFile
     val outputDirectory = layout.buildDirectory.dir("swift").get().asFile

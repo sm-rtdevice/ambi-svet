@@ -30,7 +30,7 @@ class AmbilightBenchmark {
 
     @Setup
     fun setup() {
-        val (width, height) = resolution.split('x').map { it.toInt() }
+        val [width, height] = resolution.split('x').map { it.toInt() }
         val config = CaptureConfig.defaultConfig(width, height)
         val random = Random(SEED)
         engine = AmbilightEngine(config)

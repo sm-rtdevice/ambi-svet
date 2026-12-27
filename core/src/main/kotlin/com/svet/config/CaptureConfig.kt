@@ -54,8 +54,6 @@ class CaptureConfig {
     var captureMethod: String = "auto"
     var captureFrameWidth: Int = 384
 
-    fun dataLen() = ledsCount * 3
-
     /**
      * Пересчитывает положения и размеры областей захвата и вырез под фактическое разрешение экрана.
      *

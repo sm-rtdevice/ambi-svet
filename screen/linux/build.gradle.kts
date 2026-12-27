@@ -33,6 +33,7 @@ tasks.withType<Test>().configureEach {
 // C-библиотека собирается только на Linux и попадает в ресурсы jar: native/libsvetscreen.so
 // Нужны пакеты: gcc pkg-config libpipewire-0.3-dev libglib2.0-dev
 val compileNative = tasks.register<Exec>("compileNative") {
+    description = "compile native capture library for Linux"
     val linux = System.getProperty("os.name") == "Linux"
     val source = layout.projectDirectory.file("src/main/c/svetscreen.c").asFile
     val outputDirectory = layout.buildDirectory.dir("native").get().asFile

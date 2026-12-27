@@ -144,14 +144,14 @@ class SerialLedTransport(
         try {
             for (rate in candidate.baudRates) {
                 if (!serialPort.setBaudRate(rate)) continue
-                val info = identify(serialPort) ?: continue
+                (val board, val maxFps) = identify(serialPort) ?: continue
 
                 port = serialPort
                 baudRate = rate
-                if (info.maxFps > 0) fps = info.maxFps
+                if (maxFps > 0) fps = maxFps
                 found = true
                 SvetConfig.lastPort(candidate.path)
-                log.info { "Controller ${info.board} found on port $portName at $rate baud, $fps fps" }
+                log.info { "Controller $board found on port $portName at $rate baud, $fps fps" }
                 break
             }
         } finally {
@@ -163,7 +163,7 @@ class SerialLedTransport(
     private fun openPort(name: String, rate: Int): SerialPort? {
         val serialPort = SerialPort.getCommPort(name)
         serialPort.setComPortParameters(rate, DATA_BITS, SerialPort.ONE_STOP_BIT, SerialPort.NO_PARITY)
-        // без блокирующей записи кадр может уйти не целиком; таймаут действует только в Windows
+        // без блокирующей записи кадр может уйти не целиком; тайм-аут действует только в Windows
         serialPort.setComPortTimeouts(SerialPort.TIMEOUT_WRITE_BLOCKING, 0, WRITE_TIMEOUT_MILLIS)
 
         if (!serialPort.openPort()) {
