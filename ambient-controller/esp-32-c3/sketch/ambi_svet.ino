@@ -24,7 +24,7 @@
        4 - идентификация:        без параметров
 
   Ответ на идентификацию, одна строка с '\n' в конце:
-   AMBISVET;board=ESP32-C3;fw=2.0;leds=94;smooth=0;startup=0;id=<MAC чипа, 12 hex>
+   AMBISVET;board=ESP32-C3;fw=2.0;leds=94;smooth=0;startup=0;maxfps=60;id=<MAC чипа, 12 hex>
 */
 
 #include <EEPROM.h>
@@ -59,6 +59,7 @@ constexpr uint8_t IDENTIFY_CMD = 4;
 constexpr char DEVICE_SIGNATURE[] = "AMBISVET";
 constexpr char DEVICE_BOARD[] = "ESP32-C3";
 constexpr char FIRMWARE_VERSION[] = "2.0";
+constexpr uint8_t MAX_FPS = 60;            // предельная частота кадров для ПК
 
 //----------------------EEPROM-----------------------
 // чистая память читается как 0xFF, поэтому оба режима по умолчанию выключены
@@ -315,13 +316,14 @@ void commitSettings() {
 }
 
 void sendIdentity() {
-  Serial0.printf("%s;board=%s;fw=%s;leds=%u;smooth=%u;startup=%u;id=%012llX\n",
+  Serial0.printf("%s;board=%s;fw=%s;leds=%u;smooth=%u;startup=%u;maxfps=%u;id=%012llX\n",
                  DEVICE_SIGNATURE,
                  DEVICE_BOARD,
                  FIRMWARE_VERSION,
                  static_cast<unsigned>(LED_COUNT),
                  smoothMode ? 1u : 0u,
                  EEPROM.read(ADDR_STARTUP_MODE) == 1 ? 1u : 0u,
+                 static_cast<unsigned>(MAX_FPS),
                  static_cast<unsigned long long>(ESP.getEfuseMac()));
 }
 
