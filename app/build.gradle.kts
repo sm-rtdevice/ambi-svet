@@ -33,6 +33,10 @@ application {
 // запуск main из IDEA через Gradle идёт отдельной JavaExec-задачей
 tasks.withType<JavaExec>().configureEach {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    // ввод с консоли: длительные режимы работают до нажатия Enter
+    standardInput = System.`in`
+    // каталог config берётся из корня проекта
+    workingDir = rootProject.projectDir
 }
 
 tasks.jar {

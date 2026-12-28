@@ -10,8 +10,9 @@ private val log = KotlinLogging.logger {}
 /**
  * Вывод на контроллер ленты через последовательный порт (jSerialComm).
  *
- * Если порт в конфигурации задан как [ConnectConfig.AUTO_PORT], при открытии выполняется поиск контроллера:
- * скорость берётся та, на которой он ответил, а частота кадров - из его ответа.
+ * Если порт в конфигурации задан как [ConnectConfig.AUTO_PORT], при открытии выполняется поиск контроллера,
+ * и скорость берётся та, на которой он ответил. Контроллер опрашивается и на заданном вручную порту:
+ * частота кадров выбирается с учётом его предела, см. [FrameRate].
  *
  * @param config параметры подключения
  * @param ledsCount количество светодиодов в кадре
@@ -30,8 +31,8 @@ class SerialLedTransport(
     var baudRate = config.baudRate
         private set
 
-    /** Частота кадров для этого контроллера. */
-    var fps = config.fps
+    /** Частота кадров для этого контроллера, определяется при открытии порта. */
+    var fps = ConnectConfig.DEFAULT_FPS
         private set
 
     override fun open(): Boolean {
@@ -109,9 +110,45 @@ class SerialLedTransport(
 
     private fun connect(): Boolean {
         log.info { "Connect to port $portName at $baudRate baud" }
-        port = openPort(portName, baudRate) ?: return false
+        // для несуществующего имени jSerialComm бросает исключение
+        val serialPort = try {
+            openPort(portName, baudRate)
+        } catch (ex: Exception) {
+            log.warn(ex) { "Connect to port $portName" }
+            null
+        }
+        if (serialPort == null) {
+            log.error {
+                "Cannot open port $portName. Check the port name or set portNumber to " +
+                    "\"${ConnectConfig.AUTO_PORT}\" in connect-config.json"
+            }
+            return false
+        }
+        port = serialPort
         log.info { "Connect to port $portName success" }
+
+        val device = identify(serialPort)
+        if (device == null) {
+            log.warn { "Device did not respond. Check portNumber, baudRate and firmware version" }
+        }
+        selectFps(device)
         return true
+    }
+
+    private fun selectFps(device: DeviceInfo?) {
+        val requested = config.fps
+        val deviceMaxFps = device?.maxFps?.takeIf { it > 0 }
+        fps = FrameRate.resolve(requested, deviceMaxFps, FrameRate.portLimit(baudRate, ledsCount))
+
+        if (requested != null) {
+            if (deviceMaxFps == null) {
+                log.warn { "fps $requested cannot be checked: controller limit is unknown" }
+            }
+            if (requested > fps) {
+                log.warn { "fps $requested exceeds the limit of controller or port, using $fps" }
+            }
+        }
+        log.info { "Frame rate: $fps fps" }
     }
 
     private fun search(): Boolean {
@@ -144,14 +181,14 @@ class SerialLedTransport(
         try {
             for (rate in candidate.baudRates) {
                 if (!serialPort.setBaudRate(rate)) continue
-                (val board, val maxFps) = identify(serialPort) ?: continue
+                val device = identify(serialPort) ?: continue
 
                 port = serialPort
                 baudRate = rate
-                if (maxFps > 0) fps = maxFps
                 found = true
                 SvetConfig.lastPort(candidate.path)
-                log.info { "Controller $board found on port $portName at $rate baud, $fps fps" }
+                log.info { "Controller ${device.board} found on port $portName at $rate baud" }
+                selectFps(device)
                 break
             }
         } finally {

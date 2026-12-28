@@ -30,9 +30,11 @@ object SvetConfig {
             log.warn { "Invalid baudRate ${config.baudRate}, using ${ConnectConfig.DEFAULT_BAUD_RATE}" }
             config.baudRate = ConnectConfig.DEFAULT_BAUD_RATE
         }
-        if (config.fps <= 0) {
-            log.warn { "Invalid fps ${config.fps}, using ${ConnectConfig.DEFAULT_FPS}" }
-            config.fps = ConnectConfig.DEFAULT_FPS
+        config.fps?.let {
+            if (it <= 0) {
+                log.warn { "Invalid fps $it, ignored" }
+                config.fps = null
+            }
         }
 
         log.debug { "Loading connect configuration done" }

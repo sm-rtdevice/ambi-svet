@@ -53,8 +53,8 @@ class Svet {
         val params = args.filterNot { CaptureMethod.isFlag(it) }.toTypedArray()
 
         when (ProgramMode.from(ParamParser.parseOptional(params, 0))) {
-            CAPTURE -> runPipeline(captureConfig.ledsCount) {
-                ScreenAmbilightGenerator(openScreenSource(args, captureConfig), captureConfig)
+            CAPTURE -> runPipeline(captureConfig.ledsCount) { fps ->
+                ScreenAmbilightGenerator(openScreenSource(args, captureConfig, fps), captureConfig)
             }
             RANDOM_SCENE -> runPipeline(captureConfig.ledsCount) { RandomColorGenerator() }
             BLINK -> runPipeline(captureConfig.ledsCount) { BlinkGenerator() }
@@ -82,11 +82,12 @@ class Svet {
         }
     }
 
-    private fun openScreenSource(args: Array<String>, captureConfig: CaptureConfig): ScreenSource {
+    private fun openScreenSource(args: Array<String>, captureConfig: CaptureConfig, fps: Int): ScreenSource {
         return try {
             ScreenSources.open(
                 CaptureMethod.resolve(args, captureConfig.captureMethod),
-                captureConfig.captureFrameWidth
+                captureConfig.captureFrameWidth,
+                fps
             )
         } catch (ex: IllegalArgumentException) {
             log.warn { ex.message }
@@ -97,11 +98,10 @@ class Svet {
         }
     }
 
-    private fun runPipeline(ledsCount: Int, createGenerator: () -> FrameGenerator) {
-        val generator = createGenerator()
+    private fun runPipeline(ledsCount: Int, createGenerator: (fps: Int) -> FrameGenerator) {
         val transport = openTransport(ledsCount)
-        // при поиске контроллера скорость и частота известны только после открытия порта
-        checkFrameRate(transport.baudRate, transport.fps, ledsCount)
+        // источник открывается после порта: частота кадров известна только после опроса контроллера
+        val generator = createGenerator(transport.fps)
         val pipeline = OutputPipeline(generator, transport, ledsCount, fps = transport.fps)
 
         val lock = Any()
@@ -124,14 +124,6 @@ class Svet {
 
         shutdown()
         log.info { "End program with command: $exitCommand" }
-    }
-
-    // порт передаёт байт за 10 бит, кадр - заголовок из 6 байт и по 3 байта на светодиод
-    private fun checkFrameRate(baudRate: Int, fps: Int, ledsCount: Int) {
-        val portFps = baudRate / (10 * (6 + 3 * ledsCount))
-        if (fps > portFps) {
-            log.warn { "fps $fps is too high for $baudRate baud: up to $portFps fps" }
-        }
     }
 
     // запомнить цвет подсветки, for example program arguments: 1 128 92 30 1

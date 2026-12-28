@@ -45,7 +45,17 @@ class ConfigsTest {
 
         Assertions.assertEquals("COM3", config.portNumber)
         Assertions.assertEquals(115_200, config.baudRate)
-        Assertions.assertEquals(30, config.fps)
+        Assertions.assertNull(config.fps)
+    }
+
+    @Test
+    fun fpsIsReadFromConnectConfig(@TempDir directory: Path) {
+        val file = directory.resolve("connect-config.json")
+        Files.writeString(file, """{"fps":45}""")
+
+        val config = requireNotNull(ConfigHelper.load(file.toString(), ConnectConfig::class.java))
+
+        Assertions.assertEquals(45, config.fps)
     }
 
 }
