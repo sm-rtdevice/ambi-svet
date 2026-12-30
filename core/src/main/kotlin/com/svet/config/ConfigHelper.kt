@@ -15,7 +15,7 @@ object ConfigHelper {
         val config: T? = try {
             ObjectMapper().readValue(Paths.get(fileName).toFile(), valueType)
         } catch (_: Exception) {
-            log.debug { "No valid configuration ${valueType.name} found. Create by default." }
+            log.debug { "No valid configuration ${valueType.name} found." }
             null
         }
 
