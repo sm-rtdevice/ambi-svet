@@ -1,8 +1,9 @@
 package com.svet.source
 
-import com.svet.config.CaptureConfig
+import com.svet.config.CaptureConfig.Position
 import com.svet.engine.AmbilightEngine
 import com.svet.enums.CaptureMethod
+import com.svet.layout.CaptureLayout
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -12,11 +13,10 @@ class ScreenSourceTest {
 
     @Test
     fun flagOverridesConfiguration() {
-        assertEquals(CaptureMethod.ROBOT, CaptureMethod.resolve(arrayOf("0", "--capture=Robot"), "native"))
-        assertEquals(CaptureMethod.NATIVE, CaptureMethod.resolve(emptyArray(), "native"))
-        assertEquals(CaptureMethod.AUTO, CaptureMethod.resolve(emptyArray(), "unknown"))
+        assertEquals(CaptureMethod.ROBOT, CaptureMethod.resolve(arrayOf("0", "--capture=Robot"), CaptureMethod.NATIVE))
+        assertEquals(CaptureMethod.NATIVE, CaptureMethod.resolve(emptyArray(), CaptureMethod.NATIVE))
         assertThrows(IllegalArgumentException::class.java) {
-            CaptureMethod.resolve(arrayOf("--capture"), "auto")
+            CaptureMethod.resolve(arrayOf("--capture"), CaptureMethod.AUTO)
         }
     }
 
@@ -38,13 +38,7 @@ class ScreenSourceTest {
 
     @Test
     fun engineScalesRegionsToFrame() {
-        val config = CaptureConfig().apply {
-            width = 40
-            height = 20
-            captureRegionWidth = 20
-            captureRegionHeight = 20
-            positions = mutableListOf(CaptureConfig.Position(0, 0), CaptureConfig.Position(20, 0))
-        }
+        val layout = CaptureLayout(40, 20, 20, 20, listOf(Position(0, 0), Position(20, 0)))
         // кадр в 10 раз меньше экрана
         val pixels = intArrayOf(
             0x100000, 0x300000, 0x00FF00, 0x00FF00,
@@ -52,23 +46,9 @@ class ScreenSourceTest {
         )
         val frame = IntArray(2)
 
-        AmbilightEngine(config, 4, 2).process(pixels, frame)
+        AmbilightEngine(layout, 4, 2).process(pixels, frame)
 
         assertArrayEquals(intArrayOf(0x200000, 0x00FF00), frame)
-    }
-
-    @Test
-    fun adaptToScalesPositionsAndSizes() {
-        val config = CaptureConfig.defaultConfig(1920, 1080)
-        val position = config.positions[40].copy()
-        val regionWidth = config.captureRegionWidth
-        val regionHeight = config.captureRegionHeight
-
-        config.adaptTo(3840, 2160)
-
-        assertEquals(regionWidth * 2, config.captureRegionWidth)
-        assertEquals(regionHeight * 2, config.captureRegionHeight)
-        assertEquals(CaptureConfig.Position(position.x * 2, position.y * 2), config.positions[40])
     }
 
     private fun open(method: CaptureMethod, vararg providers: ScreenSourceProvider): ScreenSource =

@@ -1,6 +1,6 @@
 package com.svet.transport
 
-import com.svet.config.ConnectConfig
+import com.svet.config.OutputConfig
 
 /**
  * Выбор частоты кадров для контроллера.
@@ -26,7 +26,7 @@ object FrameRate {
      * @return частота кадров, с которой нужно работать
      */
     fun resolve(requested: Int?, deviceMaxFps: Int?, portLimit: Int): Int {
-        val desired = requested ?: deviceMaxFps ?: ConnectConfig.DEFAULT_FPS
+        val desired = requested ?: deviceMaxFps ?: OutputConfig.DEFAULT_FPS
         return minOf(desired, deviceMaxFps ?: portLimit, portLimit)
     }
 }

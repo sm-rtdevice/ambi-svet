@@ -1,6 +1,7 @@
 package com.svet
 
-import com.svet.config.CaptureConfig
+import com.svet.config.ConfigException
+import com.svet.config.ConfigFile
 import com.svet.config.SvetConfig
 import com.svet.engine.AudioAnalyzer
 import com.svet.engine.ColorMusicGenerator
@@ -15,11 +16,13 @@ import com.svet.frame.EqualizerPanel
 import com.svet.frame.MusicLayout
 import com.svet.frame.MusicPreviewWindows
 import com.svet.frame.PreviewTransport
+import com.svet.layout.CaptureLayout
 import com.svet.pipeline.OutputPipeline
 import com.svet.source.AudioCapturer
 import com.svet.source.ScreenSources
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.awt.Rectangle
+import java.awt.Toolkit
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.swing.SwingUtilities
 import kotlin.math.roundToInt
@@ -56,9 +59,16 @@ fun main(args: Array<String>) {
     val alwaysOnTop = options.any { it.equals(ON_TOP_FLAG, ignoreCase = true) }
     val sensitivityDb = options.firstNotNullOfOrNull { it.toDoubleOrNull() } ?: 0.0
 
+    val config = try {
+        ConfigFile.load()
+    } catch (ex: ConfigException) {
+        log.error { ex.message }
+        exitProcess(1)
+    }
+
     SwingUtilities.invokeLater {
         try {
-            startPreview(mode, args, SvetConfig.captureConfig(), sensitivityDb, alwaysOnTop)
+            startPreview(mode, args, config, sensitivityDb, alwaysOnTop)
         } catch (ex: Exception) {
             log.error(ex) { "Failed to start preview" }
             exitProcess(1)
@@ -69,14 +79,14 @@ fun main(args: Array<String>) {
 private fun startPreview(
     mode: String,
     args: Array<String>,
-    config: CaptureConfig,
+    config: SvetConfig,
     sensitivityDb: Double,
     alwaysOnTop: Boolean
 ) {
     val equalizerArea = if (mode == EQUALIZER_MODE) usableScreenArea() else null
     val equalizer = equalizerArea?.let { EqualizerLayout(AudioAnalyzer.bands.size, it) }
     // в режиме equalizer кадр содержит цвета квадратов, а не светодиодов ленты
-    val frameSize = equalizer?.cells?.size ?: config.positions.size
+    val frameSize = equalizer?.cells?.size ?: config.strip.ledsCount
 
     val music = when {
         equalizer != null -> ColorMusicGenerator(
@@ -85,18 +95,22 @@ private fun startPreview(
         mode == MUSIC_MODE -> ColorMusicGenerator(AudioCapturer().apply { open() }, frameSize, sensitivityDb)
         else -> null
     }
+    val captureLayout = if (mode == CAPTURE_MODE) {
+        val screen = Toolkit.getDefaultToolkit().screenSize
+        CaptureLayout.create(config.strip, config.capture, screen.width, screen.height)
+    } else null
     val generator = TimedGenerator(
         music ?: ScreenAmbilightGenerator(
-            ScreenSources.open(CaptureMethod.resolve(args, config.captureMethod), config.captureFrameWidth),
-            config
+            ScreenSources.open(CaptureMethod.resolve(args, config.capture.method), config.capture.frameWidth),
+            requireNotNull(captureLayout)
         )
     )
 
-    val layout = if (mode == MUSIC_MODE) MusicLayout(config, usableScreenArea()) else null
+    val layout = if (mode == MUSIC_MODE) MusicLayout(config.strip, usableScreenArea()) else null
     // в режиме music по панели на каждое окно, в остальных одна
     val panels =
         if (equalizer != null) listOf(EqualizerPanel(equalizer))
-        else List(layout?.strips?.size ?: 1) { CaptureConfigPanel(config, layout) }
+        else List(layout?.strips?.size ?: 1) { CaptureConfigPanel(config.strip, captureLayout, layout) }
 
     val label = if (music != null) "audio" else "capture"
     val pipeline = OutputPipeline(

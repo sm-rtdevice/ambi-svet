@@ -1,7 +1,8 @@
 package com.svet.pipeline
 
-import com.svet.config.CaptureConfig
+import com.svet.config.CaptureConfig.Position
 import com.svet.engine.AmbilightEngine
+import com.svet.layout.CaptureLayout
 import com.svet.transport.AdaFrameEncoder
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -42,20 +43,14 @@ class PipelineTest {
 
     @Test
     fun ambilightEngineAveragesRegions() {
-        val config = CaptureConfig().apply {
-            width = 4
-            height = 2
-            captureRegionWidth = 2
-            captureRegionHeight = 2
-            positions = mutableListOf(CaptureConfig.Position(0, 0), CaptureConfig.Position(2, 0))
-        }
+        val layout = CaptureLayout(4, 2, 2, 2, listOf(Position(0, 0), Position(2, 0)))
         val pixels = intArrayOf(
             0x100000, 0x300000, 0x00FF00, 0x00FF00,
             0x100000, 0x300000, 0x00FF00, 0x00FF00
         )
         val frame = IntArray(2)
 
-        AmbilightEngine(config).process(pixels, frame)
+        AmbilightEngine(layout).process(pixels, frame)
 
         assertArrayEquals(intArrayOf(0x200000, 0x00FF00), frame)
     }

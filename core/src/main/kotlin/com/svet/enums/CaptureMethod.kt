@@ -1,9 +1,5 @@
 package com.svet.enums
 
-import io.github.oshai.kotlinlogging.KotlinLogging
-
-private val log = KotlinLogging.logger {}
-
 /**
  * Способ захвата экрана.
  **/
@@ -26,22 +22,16 @@ enum class CaptureMethod {
             argument.equals(FLAG, ignoreCase = true) || argument.startsWith("$FLAG=", ignoreCase = true)
 
         /**
-         * Выбирает способ захвата: флаг запуска, затем значение из конфигурации, затем [AUTO].
+         * Выбирает способ захвата: флаг запуска, затем значение из конфигурации.
          *
          * @param args аргументы запуска; из нескольких флагов действует последний
          * @param configValue значение из конфигурации
          * @throws IllegalArgumentException неизвестное значение флага
          */
-        fun resolve(args: Array<String>, configValue: String): CaptureMethod {
-            val flag = args.lastOrNull { isFlag(it) }
-            if (flag != null) {
-                return requireNotNull(parse(flag.substringAfter('=', ""))) {
-                    "Invalid argument '$flag'. Available: $FLAG=auto|native|robot"
-                }
-            }
-
-            return parse(configValue) ?: AUTO.also {
-                log.warn { "Unknown capture method '$configValue' in configuration, using auto" }
+        fun resolve(args: Array<String>, configValue: CaptureMethod): CaptureMethod {
+            val flag = args.lastOrNull { isFlag(it) } ?: return configValue
+            return requireNotNull(parse(flag.substringAfter('=', ""))) {
+                "Invalid argument '$flag'. Available: $FLAG=auto|native|robot"
             }
         }
 

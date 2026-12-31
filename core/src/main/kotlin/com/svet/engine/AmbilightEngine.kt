@@ -1,41 +1,41 @@
 package com.svet.engine
 
-import com.svet.config.CaptureConfig
+import com.svet.layout.CaptureLayout
 
 /**
  * Расчёт усреднённого цвета областей захвата. Не зависит от способа получения изображения и вывода.
  *
- * Области заданы в конфигурации в координатах экрана и один раз при создании пересчитываются в координаты кадра.
+ * Области заданы в координатах экрана и один раз при создании пересчитываются в координаты кадра.
  *
- * @param config конфигурация областей захвата
- * @param frameWidth ширина изображения, по умолчанию равна ширине экрана из конфигурации
- * @param frameHeight высота изображения, по умолчанию равна высоте экрана из конфигурации
+ * @param layout области захвата
+ * @param frameWidth ширина изображения, по умолчанию равна ширине экрана
+ * @param frameHeight высота изображения, по умолчанию равна высоте экрана
  */
 class AmbilightEngine(
-    config: CaptureConfig,
-    private val frameWidth: Int = config.width,
-    frameHeight: Int = config.height
+    layout: CaptureLayout,
+    private val frameWidth: Int = layout.screenWidth,
+    frameHeight: Int = layout.screenHeight
 ) {
 
     // границы областей в координатах кадра: левая и верхняя включительно, правая и нижняя - нет
-    private val lefts = IntArray(config.positions.size)
-    private val tops = IntArray(config.positions.size)
-    private val rights = IntArray(config.positions.size)
-    private val bottoms = IntArray(config.positions.size)
+    private val lefts = IntArray(layout.positions.size)
+    private val tops = IntArray(layout.positions.size)
+    private val rights = IntArray(layout.positions.size)
+    private val bottoms = IntArray(layout.positions.size)
 
     init {
-        for (i in config.positions.indices) {
-            (val x, val y) = config.positions[i]
+        for (i in layout.positions.indices) {
+            (val x, val y) = layout.positions[i]
 
-            val left = scale(x, frameWidth, config.width).coerceIn(0, frameWidth - 1)
-            val top = scale(y, frameHeight, config.height).coerceIn(0, frameHeight - 1)
+            val left = scale(x, frameWidth, layout.screenWidth).coerceIn(0, frameWidth - 1)
+            val top = scale(y, frameHeight, layout.screenHeight).coerceIn(0, frameHeight - 1)
 
             // в уменьшенном кадре область не меньше одного пикселя
             lefts[i] = left
             tops[i] = top
-            rights[i] = scale(x + config.captureRegionWidth, frameWidth, config.width)
+            rights[i] = scale(x + layout.regionWidth, frameWidth, layout.screenWidth)
                 .coerceIn(left + 1, frameWidth)
-            bottoms[i] = scale(y + config.captureRegionHeight, frameHeight, config.height)
+            bottoms[i] = scale(y + layout.regionHeight, frameHeight, layout.screenHeight)
                 .coerceIn(top + 1, frameHeight)
         }
     }

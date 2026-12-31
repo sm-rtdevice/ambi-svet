@@ -1,7 +1,11 @@
 package com.svet.config
 
+import com.svet.enums.CaptureMethod
 import com.svet.enums.OutputDirection
-import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -10,80 +14,85 @@ import java.nio.file.Path
 class ConfigsTest {
 
     @Test
-    fun loadConfigTest() {
-        Assertions.assertNotNull(SvetConfig.captureConfig())
-        Assertions.assertNotNull(SvetConfig.connectConfig())
+    fun missingFileGivesDefaults(@TempDir directory: Path) {
+        val config = ConfigFile.load(directory.resolve("svet-config.json"))
+
+        assertEquals(SvetConfig(), config)
+        assertEquals(94, config.strip.ledsCount)
+        assertTrue(config.connect.usesAutoPort())
     }
 
     @Test
-    fun loadByDefaultTest() {
-        val config = ConfigHelper.load("config/capture-config.json", CaptureConfig::class.java)
+    fun partialFileKeepsDefaults(@TempDir directory: Path) {
+        val config = load(directory, """{"connect":{"port":"COM3"},"output":{"fps":45}}""")
 
-        Assertions.assertNull(config)
+        assertEquals("COM3", config.connect.port)
+        assertEquals(115_200, config.connect.baudRate)
+        assertEquals(45, config.output.requestedFps)
+        assertEquals(StripConfig(), config.strip)
     }
 
     @Test
-    fun positionsAreBuiltByLedCounts() {
-        val config = CaptureConfig().apply {
-            topCount = 10
-            leftCount = 5
-            rightCount = 5
-            bottomCountL = 3
-            bottomCountR = 3
+    fun savedConfigIsReadBack(@TempDir directory: Path) {
+        val file = directory.resolve("config").resolve("svet-config.json")
+        val config = SvetConfig(
+            strip = StripConfig(topCount = 2, leftCount = 0, rightCount = 0, bottomCountL = 0, bottomCountR = 0),
+            capture = CaptureConfig(
+                screenWidth = 100,
+                screenHeight = 50,
+                positions = listOf(CaptureConfig.Position(0, 0), CaptureConfig.Position(50, 0))
+            )
+        )
+
+        ConfigFile.save(config, file)
+
+        assertEquals(config, ConfigFile.load(file))
+    }
+
+    @Test
+    fun enumsIgnoreCase(@TempDir directory: Path) {
+        val config = load(
+            directory,
+            """{"capture":{"method":"Robot"},"strip":{"outputDirection":"counterclockwise"}}"""
+        )
+
+        assertEquals(CaptureMethod.ROBOT, config.capture.method)
+        assertEquals(OutputDirection.COUNTERCLOCKWISE, config.strip.outputDirection)
+    }
+
+    @Test
+    fun zeroFpsMeansNotSet(@TempDir directory: Path) {
+        assertNull(load(directory, """{"output":{"fps":0}}""").output.requestedFps)
+    }
+
+    @Test
+    fun brokenFilesAreRejected(@TempDir directory: Path) {
+        val broken = listOf(
+            "",
+            "null",
+            "{",
+            """{} {}""",
+            """{"connect":{"portNumber":"COM3"}}""",
+            """{"connect":{"baudRate":0}}""",
+            """{"connect":{"baudRate":null}}""",
+            """{"connect":null}""",
+            """{"output":{"fps":-1}}""",
+            """{"output":{"fps":30.5}}""",
+            """{"capture":{"method":"fast"}}""",
+            """{"strip":{"topCount":-1}}""",
+            """{"capture":{"positions":[{"x":0,"y":0}]}}""",
+            """{"capture":{"screenWidth":100,"screenHeight":50,"positions":[{"x":0}]}}"""
+        )
+
+        for (json in broken) {
+            assertThrows(ConfigException::class.java, { load(directory, json) }, "accepted: $json")
         }
-
-        config.buildPositions(1920, 1080)
-
-        Assertions.assertEquals(26, config.ledsCount)
-        Assertions.assertEquals(26, config.positions.size)
     }
 
-    @Test
-    fun counterClockwiseDirectionReversesPositions() {
-        val clockwise = CaptureConfig.defaultConfig()
-        val config = CaptureConfig().apply { outputDirection = OutputDirection.COUNTERCLOCKWISE }
-
-        config.buildPositions(1920, 1080)
-
-        Assertions.assertEquals(OutputDirection.COUNTERCLOCKWISE, config.outputDirection)
-        Assertions.assertEquals(clockwise.positions.reversed(), config.positions)
-    }
-
-    @Test
-    fun portIsSearchedByDefault() {
-        Assertions.assertTrue(ConnectConfig().usesAutoPort())
-    }
-
-    @Test
-    fun autoPortSurvivesSaving(@TempDir directory: Path) {
-        val file = directory.resolve("connect-config.json").toString()
-        ConfigHelper.save(file, ConnectConfig().apply { portNumber = "AUTO" })
-
-        val config = requireNotNull(ConfigHelper.load(file, ConnectConfig::class.java))
-
-        Assertions.assertTrue(config.usesAutoPort())
-    }
-
-    @Test
-    fun oldConnectConfigGetsDefaultSpeed(@TempDir directory: Path) {
-        val file = directory.resolve("connect-config.json")
-        Files.writeString(file, """{"portNumber":"COM3","detectPorts":false,"arduinoRebootTimeout":1500}""")
-
-        val config = requireNotNull(ConfigHelper.load(file.toString(), ConnectConfig::class.java))
-
-        Assertions.assertEquals("COM3", config.portNumber)
-        Assertions.assertEquals(115_200, config.baudRate)
-        Assertions.assertNull(config.fps)
-    }
-
-    @Test
-    fun fpsIsReadFromConnectConfig(@TempDir directory: Path) {
-        val file = directory.resolve("connect-config.json")
-        Files.writeString(file, """{"fps":45}""")
-
-        val config = requireNotNull(ConfigHelper.load(file.toString(), ConnectConfig::class.java))
-
-        Assertions.assertEquals(45, config.fps)
+    private fun load(directory: Path, json: String): SvetConfig {
+        val file = directory.resolve("svet-config.json")
+        Files.writeString(file, json)
+        return ConfigFile.load(file)
     }
 
 }

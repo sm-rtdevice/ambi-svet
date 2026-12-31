@@ -2,7 +2,8 @@ package com.svet.transport
 
 import com.fazecast.jSerialComm.SerialPort
 import com.svet.config.ConnectConfig
-import com.svet.config.SvetConfig
+import com.svet.config.OutputConfig
+import com.svet.config.StateStore
 import io.github.oshai.kotlinlogging.KotlinLogging
 
 private val log = KotlinLogging.logger {}
@@ -16,15 +17,17 @@ private val log = KotlinLogging.logger {}
  *
  * @param config параметры подключения
  * @param ledsCount количество светодиодов в кадре
+ * @param requestedFps желаемая частота кадров; null - взять предел контроллера
  */
 class SerialLedTransport(
     private val config: ConnectConfig,
-    private val ledsCount: Int
+    private val ledsCount: Int,
+    private val requestedFps: Int? = null
 ) : LedTransport {
 
     private val encoder = AdaFrameEncoder(ledsCount)
     private var port: SerialPort? = null
-    private var portName = config.portNumber
+    private var portName = config.port
     private var writeFailed = false
 
     /** Скорость открытого порта. */
@@ -32,7 +35,7 @@ class SerialLedTransport(
         private set
 
     /** Частота кадров для этого контроллера, определяется при открытии порта. */
-    var fps = ConnectConfig.DEFAULT_FPS
+    var fps = OutputConfig.DEFAULT_FPS
         private set
 
     override fun open(): Boolean {
@@ -119,8 +122,8 @@ class SerialLedTransport(
         }
         if (serialPort == null) {
             log.error {
-                "Cannot open port $portName. Check the port name or set portNumber to " +
-                    "\"${ConnectConfig.AUTO_PORT}\" in connect-config.json"
+                "Cannot open port $portName. Check the port name or set connect.port to " +
+                    "\"${ConnectConfig.AUTO_PORT}\" in svet-config.json"
             }
             return false
         }
@@ -129,14 +132,14 @@ class SerialLedTransport(
 
         val device = identify(serialPort)
         if (device == null) {
-            log.warn { "Device did not respond. Check portNumber, baudRate and firmware version" }
+            log.warn { "Device did not respond. Check port, baudRate and firmware version" }
         }
         selectFps(device)
         return true
     }
 
     private fun selectFps(device: DeviceInfo?) {
-        val requested = config.fps
+        val requested = requestedFps
         val deviceMaxFps = device?.maxFps?.takeIf { it > 0 }
         fps = FrameRate.resolve(requested, deviceMaxFps, FrameRate.portLimit(baudRate, ledsCount))
 
@@ -155,7 +158,7 @@ class SerialLedTransport(
         val ports = SerialPort.getCommPorts().map {
             PortInfo(it.systemPortPath, it.vendorID, it.productID, "${it.descriptivePortName} ${it.portDescription}")
         }
-        val candidates = PortSearch.candidates(ports, SvetConfig.lastPort())
+        val candidates = PortSearch.candidates(ports, StateStore.lastPort())
         if (candidates.isEmpty()) {
             log.error { "Controller search: no port with a known USB-UART bridge" }
             return false
@@ -186,7 +189,7 @@ class SerialLedTransport(
                 port = serialPort
                 baudRate = rate
                 found = true
-                SvetConfig.lastPort(candidate.path)
+                StateStore.lastPort(candidate.path)
                 log.info { "Controller ${device.board} found on port $portName at $rate baud" }
                 selectFps(device)
                 break
@@ -208,7 +211,7 @@ class SerialLedTransport(
             return null
         }
         // контроллер перезагружается при открытии порта
-        Thread.sleep(config.arduinoRebootTimeout)
+        Thread.sleep(config.controllerRebootTimeout)
         return serialPort
     }
 

@@ -1,6 +1,6 @@
 package com.svet.screen.linux
 
-import com.svet.config.SvetConfig
+import com.svet.config.StateStore
 import com.svet.source.ScreenSource
 import com.svet.source.ScreenSourceProvider
 
@@ -19,7 +19,7 @@ class LinuxScreenSourceProvider : ScreenSourceProvider {
 
     override fun create(frameWidth: Int, fps: Int): ScreenSource {
         val library = LinuxScreenLibrary.instance
-        val tokenStore = TokenStore(SvetConfig::screenCastToken, SvetConfig::screenCastToken)
+        val tokenStore = TokenStore(StateStore::screenCastToken, StateStore::screenCastToken)
         return LinuxScreenSource({ PortalCaptureSession(library, fps, tokenStore) }, frameWidth)
     }
 }

@@ -1,6 +1,5 @@
 package com.svet.program
 
-import com.svet.config.CaptureConfig
 import com.svet.config.SvetConfig
 import com.svet.engine.BlinkGenerator
 import com.svet.engine.ColorMusicGenerator
@@ -28,6 +27,7 @@ import com.svet.enums.ProgramMode.SET_SOLID_COLOR
 import com.svet.enums.ProgramMode.SET_STARTUP_MODE
 import com.svet.enums.ProgramMode.TEST_LEDS
 import com.svet.enums.ProgramMode.TEST_MODE
+import com.svet.layout.CaptureLayout
 import com.svet.pipeline.OutputPipeline
 import com.svet.source.AudioCapturer
 import com.svet.source.ScreenSource
@@ -36,6 +36,7 @@ import com.svet.transport.AdaPacket
 import com.svet.transport.SerialLedTransport
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.awt.Color
+import java.awt.Toolkit
 import kotlin.system.exitProcess
 
 private val log = KotlinLogging.logger {}
@@ -44,36 +45,42 @@ private val log = KotlinLogging.logger {}
  * Выбор режима по аргументам запуска и управление жизненным циклом программы.
  *
  * Режим и его параметры задаются по порядку, флаг `--capture=auto|native|robot` может стоять в любом месте.
+ *
+ * @param config конфигурация приложения
  */
-class Svet {
+class Svet(private val config: SvetConfig) {
 
     fun run(args: Array<String>) {
-        val captureConfig = SvetConfig.captureConfig()
+        val ledsCount = config.strip.ledsCount
         // флаги убираются, чтобы не сдвигать позиционные параметры режимов
         val params = args.filterNot { CaptureMethod.isFlag(it) }.toTypedArray()
 
         when (ProgramMode.from(ParamParser.parseOptional(params, 0))) {
-            CAPTURE -> runPipeline(captureConfig.ledsCount) { fps ->
-                ScreenAmbilightGenerator(openScreenSource(args, captureConfig, fps), captureConfig)
+            CAPTURE -> {
+                // ошибки раскладки видны до подключения к контроллеру
+                val layout = captureLayout()
+                runPipeline(ledsCount) { fps ->
+                    ScreenAmbilightGenerator(openScreenSource(args, fps), layout)
+                }
             }
-            RANDOM_SCENE -> runPipeline(captureConfig.ledsCount) { RandomColorGenerator() }
-            BLINK -> runPipeline(captureConfig.ledsCount) { BlinkGenerator() }
-            GRADIENT -> runPipeline(captureConfig.ledsCount) { GradientGenerator() }
+            RANDOM_SCENE -> runPipeline(ledsCount) { RandomColorGenerator() }
+            BLINK -> runPipeline(ledsCount) { BlinkGenerator() }
+            GRADIENT -> runPipeline(ledsCount) { GradientGenerator() }
             TEST_LEDS -> {
-                val ledsCount = ParamParser.parse(params, 1)
-                if (ledsCount <= 0) {
+                val testCount = ParamParser.parse(params, 1)
+                if (testCount <= 0) {
                     log.warn { "Invalid LEDs count" }
                     exitProcess(ExitStatus.INVALID_PARAM.status)
                 }
-                runPipeline(ledsCount) { TestLedsGenerator() }
+                runPipeline(testCount) { TestLedsGenerator() }
             }
-            SET_SOLID_COLOR -> setSolidColor(params, captureConfig)
-            SET_STARTUP_MODE -> setStartupMode(params, captureConfig)
-            SET_SMOOTH_MODE -> setSmoothMode(params, captureConfig)
-            DEVICE_INFO -> showDeviceInfo(captureConfig)
+            SET_SOLID_COLOR -> setSolidColor(params)
+            SET_STARTUP_MODE -> setStartupMode(params)
+            SET_SMOOTH_MODE -> setSmoothMode(params)
+            DEVICE_INFO -> showDeviceInfo()
             EXIT_PROGRAM, DISCONNECT -> exitProcess(ExitStatus.OK.status)
-            AUDIO_CAPTURE -> runPipeline(captureConfig.ledsCount) {
-                ColorMusicGenerator(AudioCapturer().apply { open() }, captureConfig.ledsCount)
+            AUDIO_CAPTURE -> runPipeline(ledsCount) {
+                ColorMusicGenerator(AudioCapturer().apply { open() }, ledsCount)
             }
             INIT, CONNECT, RECONNECT, TEST_MODE -> {
                 log.warn { "Command not supported yet" }
@@ -82,11 +89,21 @@ class Svet {
         }
     }
 
-    private fun openScreenSource(args: Array<String>, captureConfig: CaptureConfig, fps: Int): ScreenSource {
+    private fun captureLayout(): CaptureLayout {
+        val screen = Toolkit.getDefaultToolkit().screenSize
+        return try {
+            CaptureLayout.create(config.strip, config.capture, screen.width, screen.height)
+        } catch (ex: IllegalArgumentException) {
+            log.error { "Invalid capture configuration: ${ex.message}" }
+            exitProcess(ExitStatus.INVALID_PARAM.status)
+        }
+    }
+
+    private fun openScreenSource(args: Array<String>, fps: Int): ScreenSource {
         return try {
             ScreenSources.open(
-                CaptureMethod.resolve(args, captureConfig.captureMethod),
-                captureConfig.captureFrameWidth,
+                CaptureMethod.resolve(args, config.capture.method),
+                config.capture.frameWidth,
                 fps
             )
         } catch (ex: IllegalArgumentException) {
@@ -127,7 +144,7 @@ class Svet {
     }
 
     // запомнить цвет подсветки, for example program arguments: 1 128 92 30 1
-    private fun setSolidColor(args: Array<String>, captureConfig: CaptureConfig) {
+    private fun setSolidColor(args: Array<String>) {
         val r = ParamParser.parse(args, 1)
         val g = ParamParser.parse(args, 2)
         val b = ParamParser.parse(args, 3)
@@ -138,35 +155,35 @@ class Svet {
         }
 
         // служебные команды идут мимо конвейера, лента после выхода не гасится
-        val sent = openTransport(captureConfig.ledsCount).use {
+        val sent = openTransport(config.strip.ledsCount).use {
             it.sendCommand(AdaPacket.setSolidColor(Color(r, g, b), save == 1))
         }
         if (sent) log.info { "Set solid color is done" }
     }
 
     // включение монотонной подсветки при старте, for example program arguments: 2 1
-    private fun setStartupMode(args: Array<String>, captureConfig: CaptureConfig) {
+    private fun setStartupMode(args: Array<String>) {
         val on = ParamParser.parse(args, 1)
         if (on != 0 && on != 1) {
             log.warn { "Unknown startup mode '$on' not set. Available: 0 (off) or 1 (on)" }
             exitProcess(ExitStatus.INVALID_PARAM.status)
         }
 
-        val sent = openTransport(captureConfig.ledsCount).use {
+        val sent = openTransport(config.strip.ledsCount).use {
             it.sendCommand(AdaPacket.setStartupMode(on.toByte()))
         }
         if (sent) log.info { "Set startup mode '$on' is done" }
     }
 
     // плавный переход между кадрами, for example program arguments: 13 1
-    private fun setSmoothMode(args: Array<String>, captureConfig: CaptureConfig) {
+    private fun setSmoothMode(args: Array<String>) {
         val on = ParamParser.parse(args, 1)
         if (on != 0 && on != 1) {
             log.warn { "Unknown smooth mode '$on' not set. Available: 0 (off) or 1 (on)" }
             exitProcess(ExitStatus.INVALID_PARAM.status)
         }
 
-        openTransport(captureConfig.ledsCount).use {
+        openTransport(config.strip.ledsCount).use {
             if (!it.sendCommand(AdaPacket.setSmoothMode(on.toByte()))) return
             // ответ устройства показывает, применилась ли настройка
             val info = it.identify()
@@ -180,10 +197,11 @@ class Svet {
     }
 
     // сведения об устройстве, program arguments: 14
-    private fun showDeviceInfo(captureConfig: CaptureConfig) {
-        val info = openTransport(captureConfig.ledsCount).use { it.identify() }
+    private fun showDeviceInfo() {
+        val ledsCount = config.strip.ledsCount
+        val info = openTransport(ledsCount).use { it.identify() }
         if (info == null) {
-            log.warn { "Device did not respond. Check portNumber, baudRate and firmware version" }
+            log.warn { "Device did not respond. Check port, baudRate and firmware version" }
             return
         }
 
@@ -197,13 +215,13 @@ class Svet {
                 "smooth mode $smooth, startup color ${if (info.startupMode) "on" else "off"}, " +
                 "max fps ${info.maxFps}, id ${info.id}"
         }
-        if (info.ledsCount != captureConfig.ledsCount) {
-            log.warn { "LEDs count differs: device ${info.ledsCount}, configuration ${captureConfig.ledsCount}" }
+        if (info.ledsCount != ledsCount) {
+            log.warn { "LEDs count differs: device ${info.ledsCount}, configuration $ledsCount" }
         }
     }
 
     private fun openTransport(ledsCount: Int): SerialLedTransport {
-        val transport = SerialLedTransport(SvetConfig.connectConfig(), ledsCount)
+        val transport = SerialLedTransport(config.connect, ledsCount, config.output.requestedFps)
         if (!transport.open()) {
             transport.close()
             exitProcess(ExitStatus.NOT_SUPPORTED.status)

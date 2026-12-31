@@ -1,20 +1,20 @@
 package com.svet.engine
 
-import com.svet.config.CaptureConfig
+import com.svet.layout.CaptureLayout
 import com.svet.source.ScreenSource
 
 /**
  * Связка источника экрана и [AmbilightEngine]. Закрытие генератора закрывает источник.
  *
  * @param source источник кадров экрана
- * @param config конфигурация областей захвата в координатах экрана
+ * @param layout области захвата в координатах экрана
  */
 class ScreenAmbilightGenerator(
     private val source: ScreenSource,
-    config: CaptureConfig
+    layout: CaptureLayout
 ) : FrameGenerator, AutoCloseable {
 
-    private val engine = AmbilightEngine(config, source.width, source.height)
+    private val engine = AmbilightEngine(layout, source.width, source.height)
 
     override val name = "Capture"
 

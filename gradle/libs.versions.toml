@@ -26,6 +26,7 @@ kotlin-logging-jvm = { module = "io.github.oshai:kotlin-logging-jvm", version.re
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback-classic" }
 # mapper
 jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson-databind" }
+jackson-module-kotlin = { module = "com.fasterxml.jackson.module:jackson-module-kotlin", version.ref = "jackson-databind" }
 # COM-port
 jserialcomm = { module = "com.fazecast:jSerialComm", version.ref = "jserialcomm" }
 jtransforms = { module = "com.github.wendykierp:JTransforms", version.ref = "jtransforms" }

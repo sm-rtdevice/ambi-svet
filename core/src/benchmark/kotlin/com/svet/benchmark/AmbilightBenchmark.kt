@@ -1,7 +1,9 @@
 package com.svet.benchmark
 
 import com.svet.config.CaptureConfig
+import com.svet.config.StripConfig
 import com.svet.engine.AmbilightEngine
+import com.svet.layout.CaptureLayout
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit
@@ -31,11 +33,11 @@ class AmbilightBenchmark {
     @Setup
     fun setup() {
         val [width, height] = resolution.split('x').map { it.toInt() }
-        val config = CaptureConfig.defaultConfig(width, height)
+        val layout = CaptureLayout.create(StripConfig(), CaptureConfig(), width, height)
         val random = Random(SEED)
-        engine = AmbilightEngine(config)
+        engine = AmbilightEngine(layout)
         pixels = IntArray(width * height) { random.nextInt() }
-        frame = IntArray(config.positions.size)
+        frame = IntArray(layout.positions.size)
     }
 
     @Benchmark

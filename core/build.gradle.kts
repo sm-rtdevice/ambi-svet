@@ -36,6 +36,7 @@ dependencies {
     implementation(libs.logback.classic)
 
     implementation(libs.jackson.databind)
+    implementation(libs.jackson.module.kotlin)
 
     implementation(libs.jserialcomm)
     implementation(libs.jtransforms)
