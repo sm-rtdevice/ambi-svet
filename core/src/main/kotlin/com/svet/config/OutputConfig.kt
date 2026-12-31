@@ -7,9 +7,15 @@ import com.fasterxml.jackson.annotation.JsonIgnore
  *
  * @param fps желаемая частота кадров; null или 0 - взять предел контроллера.
  * Ответ контроллера и пропускная способность порта ограничивают это значение сверху
+ * @param brightness яркость, 0..1
+ * @param gamma показатель гамма-коррекции, больше 0; 1 - без коррекции
+ * @param smoothing доля нового кадра при сглаживании, (0..1]; 1 - без сглаживания
  */
 data class OutputConfig(
-    val fps: Int? = null
+    val fps: Int? = null,
+    val brightness: Double = 1.0,
+    val gamma: Double = 1.0,
+    val smoothing: Double = 1.0
 ) {
 
     /** Частота кадров из конфигурации; null, если не задана. */

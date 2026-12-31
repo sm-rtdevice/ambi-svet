@@ -123,8 +123,11 @@ object ConfigFile {
             }
         }
 
-        config.output.fps?.let { fps ->
-            check(fps >= 0) { "output.fps must not be negative: $fps" }
+        with(config.output) {
+            check(fps == null || fps >= 0) { "output.fps must not be negative: $fps" }
+            check(brightness in 0.0..1.0) { "output.brightness must be 0..1: $brightness" }
+            check(gamma > 0 && gamma.isFinite()) { "output.gamma must be positive: $gamma" }
+            check(smoothing > 0 && smoothing <= 1) { "output.smoothing must be greater than 0 and not above 1: $smoothing" }
         }
 
         return errors

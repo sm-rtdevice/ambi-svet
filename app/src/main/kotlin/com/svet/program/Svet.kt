@@ -29,6 +29,7 @@ import com.svet.enums.ProgramMode.TEST_LEDS
 import com.svet.enums.ProgramMode.TEST_MODE
 import com.svet.layout.CaptureLayout
 import com.svet.pipeline.OutputPipeline
+import com.svet.pipeline.PostProcessor
 import com.svet.source.AudioCapturer
 import com.svet.source.ScreenSource
 import com.svet.source.ScreenSources
@@ -119,7 +120,8 @@ class Svet(private val config: SvetConfig) {
         val transport = openTransport(ledsCount)
         // источник открывается после порта: частота кадров известна только после опроса контроллера
         val generator = createGenerator(transport.fps)
-        val pipeline = OutputPipeline(generator, transport, ledsCount, fps = transport.fps)
+        val postProcessor = PostProcessor(ledsCount, config.output)
+        val pipeline = OutputPipeline(generator, transport, ledsCount, postProcessor, transport.fps)
 
         val lock = Any()
         var stopped = false

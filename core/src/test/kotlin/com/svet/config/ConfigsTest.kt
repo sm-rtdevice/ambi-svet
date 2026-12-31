@@ -61,6 +61,13 @@ class ConfigsTest {
     }
 
     @Test
+    fun outputSettingsAreRead(@TempDir directory: Path) {
+        val output = load(directory, """{"output":{"brightness":0.5,"gamma":2.2,"smoothing":0.3}}""").output
+
+        assertEquals(OutputConfig(brightness = 0.5, gamma = 2.2, smoothing = 0.3), output)
+    }
+
+    @Test
     fun zeroFpsMeansNotSet(@TempDir directory: Path) {
         assertNull(load(directory, """{"output":{"fps":0}}""").output.requestedFps)
     }
@@ -78,6 +85,10 @@ class ConfigsTest {
             """{"connect":null}""",
             """{"output":{"fps":-1}}""",
             """{"output":{"fps":30.5}}""",
+            """{"output":{"brightness":1.5}}""",
+            """{"output":{"brightness":null}}""",
+            """{"output":{"gamma":0}}""",
+            """{"output":{"smoothing":0}}""",
             """{"capture":{"method":"fast"}}""",
             """{"strip":{"topCount":-1}}""",
             """{"capture":{"positions":[{"x":0,"y":0}]}}""",

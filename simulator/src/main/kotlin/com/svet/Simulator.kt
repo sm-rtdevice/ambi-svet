@@ -2,6 +2,7 @@ package com.svet
 
 import com.svet.config.ConfigException
 import com.svet.config.ConfigFile
+import com.svet.config.OutputConfig
 import com.svet.config.SvetConfig
 import com.svet.engine.AudioAnalyzer
 import com.svet.engine.ColorMusicGenerator
@@ -18,6 +19,7 @@ import com.svet.frame.MusicPreviewWindows
 import com.svet.frame.PreviewTransport
 import com.svet.layout.CaptureLayout
 import com.svet.pipeline.OutputPipeline
+import com.svet.pipeline.PostProcessor
 import com.svet.source.AudioCapturer
 import com.svet.source.ScreenSources
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -99,9 +101,11 @@ private fun startPreview(
         val screen = Toolkit.getDefaultToolkit().screenSize
         CaptureLayout.create(config.strip, config.capture, screen.width, screen.height)
     } else null
+    // контроллера нет, поэтому частоту задаёт только конфигурация
+    val fps = config.output.requestedFps ?: OutputConfig.DEFAULT_FPS
     val generator = TimedGenerator(
         music ?: ScreenAmbilightGenerator(
-            ScreenSources.open(CaptureMethod.resolve(args, config.capture.method), config.capture.frameWidth),
+            ScreenSources.open(CaptureMethod.resolve(args, config.capture.method), config.capture.frameWidth, fps),
             requireNotNull(captureLayout)
         )
     )
@@ -117,6 +121,8 @@ private fun startPreview(
         generator = generator,
         transport = PreviewTransport(panels),
         ledsCount = frameSize,
+        postProcessor = PostProcessor(frameSize, config.output),
+        fps = fps,
         onStats = { _, generated ->
             // все показатели одной строкой, чтобы надписи не перетирали друг друга
             val input = music?.let { " | input: ${it.inputLevelDb.roundToInt()} dB" } ?: ""

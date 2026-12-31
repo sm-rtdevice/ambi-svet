@@ -1,5 +1,6 @@
 package com.svet.pipeline
 
+import com.svet.config.OutputConfig
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -24,6 +25,17 @@ class PostProcessor(
     }
     private val history = FloatArray(size * 3)
     private val output = IntArray(size)
+
+    /**
+     * @param size количество светодиодов
+     * @param config настройки вывода
+     */
+    constructor(size: Int, config: OutputConfig) : this(
+        size,
+        config.smoothing.toFloat(),
+        config.brightness,
+        config.gamma
+    )
 
     /**
      * @param frame входной кадр, не изменяется
