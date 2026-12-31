@@ -1,6 +1,7 @@
 package com.svet.frame
 
 import com.svet.config.CaptureConfig
+import com.svet.enums.OutputDirection
 import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.Dimension
@@ -84,12 +85,8 @@ class CaptureConfigPanel internal constructor(
         g2D.drawLine(0, y, captureConfig.width, y)
     }
 
-    private fun drawCaptureColoredRegion(
-        g2D: Graphics2D, offset: Int, areaNumLeds: Int,
-        ox: Int, oy: Int,
-        lx1: Int, ly1: Int, lx2: Int, ly2: Int
-    ) {
-        for (i in 0 until areaNumLeds) {
+    private fun drawCaptureColoredRegion(g2D: Graphics2D, offset: Int, side: Side) {
+        for (i in 0 until side.count) {
 
             val ledNumber = i + offset
             (val x1 = x, val y1 = y) = captureConfig.positions[ledNumber]
@@ -105,7 +102,7 @@ class CaptureConfigPanel internal constructor(
 
             drawLed(
                 g2D, ledNumber,
-                x1 + ox, y1 + oy,
+                x1 + side.ox, y1 + side.oy,
                 captureConfig.captureRegionWidth, captureConfig.captureRegionHeight,
                 foreground
             )
@@ -113,10 +110,10 @@ class CaptureConfigPanel internal constructor(
             // соединительная линия
             g2D.paint = Color.YELLOW
             g2D.drawLine(
-                x1 + lx1,
-                y1 + ly1,
-                x1 + lx2,
-                y1 + ly2
+                x1 + side.lx1,
+                y1 + side.ly1,
+                x1 + side.lx2,
+                y1 + side.ly2
             )
         }
     }
@@ -130,44 +127,69 @@ class CaptureConfigPanel internal constructor(
         val vLineX = captureConfig.captureRegionWidth / 2
         val hLineY = captureConfig.captureRegionHeight / 2
 
-        // области захвата снизу слева
+        // стороны по часовой стрелке, начиная снизу слева
+        val sides = listOf(
+            // снизу слева
+            Side(
+                captureConfig.bottomCountL,
+                0, -oy,
+                vLineX, -captureConfig.border, vLineX, -captureConfig.section
+            ),
+            // слева
+            Side(
+                captureConfig.leftCount,
+                ox, 0,
+                captureConfig.captureRegionWidth, hLineY,
+                captureConfig.captureRegionWidth + captureConfig.section - captureConfig.border, hLineY
+            ),
+            // сверху
+            Side(
+                captureConfig.topCount,
+                0, oy,
+                vLineX, captureConfig.captureRegionHeight,
+                vLineX, captureConfig.section + captureConfig.captureRegionHeight - captureConfig.border
+            ),
+            // справа
+            Side(
+                captureConfig.rightCount,
+                -ox, 0,
+                -captureConfig.border, hLineY, -captureConfig.section, hLineY
+            ),
+            // снизу справа
+            Side(
+                captureConfig.bottomCountR,
+                0, -oy,
+                vLineX, -captureConfig.border, vLineX, -captureConfig.section
+            )
+        )
+
+        val clockwise = captureConfig.outputDirection == OutputDirection.CLOCKWISE
         var offset = 0
-        drawCaptureColoredRegion(
-            g2D, offset, captureConfig.bottomCountL,
-            0, oy * (-1),
-            vLineX, captureConfig.border * (-1), vLineX, captureConfig.section * (-1)
-        )
-
-        // области захвата слева
-        offset += captureConfig.bottomCountL
-        drawCaptureColoredRegion(
-            g2D, offset, captureConfig.leftCount,
-            ox, 0,
-            captureConfig.captureRegionWidth, hLineY, captureConfig.captureRegionWidth + captureConfig.section - captureConfig.border, hLineY
-        )
-
-        // области захвата сверху
-        offset += captureConfig.leftCount
-        drawCaptureColoredRegion(
-            g2D, offset, captureConfig.topCount,
-            0, oy,
-            vLineX, captureConfig.captureRegionHeight, vLineX, captureConfig.section + captureConfig.captureRegionHeight - captureConfig.border
-        )
-
-        // области захвата справа
-        offset += captureConfig.topCount
-        drawCaptureColoredRegion(
-            g2D, offset, captureConfig.rightCount,
-            ox * (-1), 0,
-            (captureConfig.border) * (-1), hLineY, captureConfig.section * (-1), hLineY
-        )
-
-        // области захвата снизу справа
-        offset += captureConfig.rightCount
-        drawCaptureColoredRegion(
-            g2D, offset, captureConfig.bottomCountR, 0, oy * (-1),
-            vLineX, captureConfig.border * (-1), vLineX, captureConfig.section * (-1)
-        )
+        for (side in if (clockwise) sides else sides.asReversed()) {
+            drawCaptureColoredRegion(g2D, offset, side)
+            offset += side.count
+        }
     }
+
+    /**
+     * Отрисовка областей одной стороны экрана. Смещения заданы относительно левого верхнего угла области захвата.
+     *
+     * @param count количество светодиодов на стороне
+     * @param ox смещение цвета светодиода по горизонтали
+     * @param oy смещение цвета светодиода по вертикали
+     * @param lx1 начало соединительной линии по горизонтали
+     * @param ly1 начало соединительной линии по вертикали
+     * @param lx2 конец соединительной линии по горизонтали
+     * @param ly2 конец соединительной линии по вертикали
+     */
+    private class Side(
+        val count: Int,
+        val ox: Int,
+        val oy: Int,
+        val lx1: Int,
+        val ly1: Int,
+        val lx2: Int,
+        val ly2: Int
+    )
 
 }

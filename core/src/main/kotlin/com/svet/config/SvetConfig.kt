@@ -52,11 +52,13 @@ object SvetConfig {
         val config = ConfigHelper.load(
             resolveConfigFileName(CAPTURE_CONFIG_FILE_NAME),
             CaptureConfig::class.java
-        )?.apply { adaptTo(screenSize.width, screenSize.height) }
-            ?: CaptureConfig.defaultConfig(screenSize.width, screenSize.height)
+        ) ?: CaptureConfig()
 
+        // заданные вручную области масштабируются, отсутствующие рассчитываются
         if (config.positions.isEmpty()) {
-            log.warn { "Capture regions configuration was not loaded" }
+            config.buildPositions(screenSize.width, screenSize.height)
+        } else {
+            config.adaptTo(screenSize.width, screenSize.height)
         }
 
         log.debug { "Loading capture configuration done" }

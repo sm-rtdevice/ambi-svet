@@ -1,5 +1,6 @@
 package com.svet.config
 
+import com.svet.enums.OutputDirection
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -19,6 +20,33 @@ class ConfigsTest {
         val config = ConfigHelper.load("config/capture-config.json", CaptureConfig::class.java)
 
         Assertions.assertNull(config)
+    }
+
+    @Test
+    fun positionsAreBuiltByLedCounts() {
+        val config = CaptureConfig().apply {
+            topCount = 10
+            leftCount = 5
+            rightCount = 5
+            bottomCountL = 3
+            bottomCountR = 3
+        }
+
+        config.buildPositions(1920, 1080)
+
+        Assertions.assertEquals(26, config.ledsCount)
+        Assertions.assertEquals(26, config.positions.size)
+    }
+
+    @Test
+    fun counterClockwiseDirectionReversesPositions() {
+        val clockwise = CaptureConfig.defaultConfig()
+        val config = CaptureConfig().apply { outputDirection = OutputDirection.COUNTERCLOCKWISE }
+
+        config.buildPositions(1920, 1080)
+
+        Assertions.assertEquals(OutputDirection.COUNTERCLOCKWISE, config.outputDirection)
+        Assertions.assertEquals(clockwise.positions.reversed(), config.positions)
     }
 
     @Test

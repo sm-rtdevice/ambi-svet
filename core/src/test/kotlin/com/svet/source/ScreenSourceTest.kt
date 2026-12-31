@@ -61,12 +61,13 @@ class ScreenSourceTest {
     fun adaptToScalesPositionsAndSizes() {
         val config = CaptureConfig.defaultConfig(1920, 1080)
         val position = config.positions[40].copy()
+        val regionWidth = config.captureRegionWidth
+        val regionHeight = config.captureRegionHeight
 
         config.adaptTo(3840, 2160)
 
-        assertEquals(100, config.captureRegionWidth)
-        assertEquals(100, config.captureRegionHeight)
-        assertEquals(400, config.bottomCutout)
+        assertEquals(regionWidth * 2, config.captureRegionWidth)
+        assertEquals(regionHeight * 2, config.captureRegionHeight)
         assertEquals(CaptureConfig.Position(position.x * 2, position.y * 2), config.positions[40])
     }
 

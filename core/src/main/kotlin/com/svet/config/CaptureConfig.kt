@@ -1,13 +1,18 @@
 package com.svet.config
 
 import com.svet.enums.OutputDirection
+import com.svet.layout.PerimeterLayout
 import io.github.oshai.kotlinlogging.KotlinLogging
+import java.awt.Rectangle
 
 private val log = KotlinLogging.logger {}
 
 /**
  * Конфигурация захвата экрана.
  *
+ * @property outputDirection направление ленты, вид на экран спереди
+ * @property edgeMargin отступ областей захвата от краёв экрана в пикселях, учитывается при расчёте областей
+ * @property positions координаты областей захвата в порядке светодиодов; пустой список - рассчитать
  * @property captureMethod способ захвата: auto, native или robot; флаг запуска --capture имеет приоритет
  * @property captureFrameWidth ширина кадра нативного захвата в пикселях
  **/
@@ -27,7 +32,6 @@ class CaptureConfig {
     // всего LED: 94
     // ledsCount = topCount + leftCount + rightCount + bottomCountR + bottomCountL
     var ledsCount = 94
-    var initialCapacity = ledsCount * 3 + 3 + 3
     var outputDirection: OutputDirection = OutputDirection.CLOCKWISE
 
     // device - устройство захвата
@@ -39,8 +43,7 @@ class CaptureConfig {
     var captureRegionWidth: Int = 50
     var captureRegionHeight: Int = 50
 
-    // вырез снизу по центру (в пикселях)
-    var bottomCutout: Int = 200
+    var edgeMargin: Int = 0
 
     // координаты областей захвата
     var positions: MutableList<Position> = ArrayList(ledsCount) // 94 num of LED's
@@ -55,7 +58,7 @@ class CaptureConfig {
     var captureFrameWidth: Int = 384
 
     /**
-     * Пересчитывает положения и размеры областей захвата и вырез под фактическое разрешение экрана.
+     * Пересчитывает положения и размеры областей захвата под фактическое разрешение экрана.
      *
      * @param screenWidth ширина экрана
      * @param screenHeight высота экрана
@@ -70,10 +73,38 @@ class CaptureConfig {
         }
         captureRegionWidth = (captureRegionWidth * screenWidth / width).coerceIn(1, screenWidth)
         captureRegionHeight = (captureRegionHeight * screenHeight / height).coerceIn(1, screenHeight)
-        bottomCutout = bottomCutout * screenWidth / width
         width = screenWidth
         height = screenHeight
         fitPositionsToScreen()
+    }
+
+    /**
+     * Рассчитывает области захвата по количеству светодиодов на сторонах и разрешению экрана,
+     * заменяя имеющиеся. Размеры областей и общее количество светодиодов тоже вычисляются.
+     *
+     * @param screenWidth ширина экрана
+     * @param screenHeight высота экрана
+     **/
+    fun buildPositions(screenWidth: Int, screenHeight: Int) {
+        width = screenWidth
+        height = screenHeight
+
+        val regions = PerimeterLayout.build(
+            area = Rectangle(screenWidth, screenHeight),
+            topCount = topCount,
+            leftCount = leftCount,
+            rightCount = rightCount,
+            bottomCountL = bottomCountL,
+            bottomCountR = bottomCountR,
+            clockwise = outputDirection == OutputDirection.CLOCKWISE,
+            edgeMargin = edgeMargin
+        )
+        positions = regions.mapTo(ArrayList(regions.size)) { Position(it.x, it.y) }
+        ledsCount = regions.size
+        regions.firstOrNull()?.let {
+            captureRegionWidth = it.width
+            captureRegionHeight = it.height
+        }
     }
 
     private fun fitPositionsToScreen() {
@@ -81,69 +112,6 @@ class CaptureConfig {
             position.x = position.x.coerceIn(0, width - captureRegionWidth)
             position.y = position.y.coerceIn(0, height - captureRegionHeight)
         }
-    }
-
-    private fun defaultConfig() {
-        outputDirection = OutputDirection.CLOCKWISE
-
-        val hArea = width / 2 - bottomCutout / 2
-
-        // области захвата снизу слева
-        var horizontalOffset = 0
-        for (i in 0 until bottomCountL) {
-            val segment = hArea / bottomCountL
-            val x = width/2 /* - borderV*/ - segment - bottomCutout/2 + (segment/2 - captureRegionWidth/2 - horizontalOffset) // <-- отступ справа
-            horizontalOffset += segment
-            val y = height - captureRegionHeight
-            positions.add(Position(x, y))
-        }
-
-        // области захвата слева
-        var vArea = (height - captureRegionHeight * 2) /* - borderH )*/ / leftCount
-//        var verticalOffset = captureRegionHeight
-//        for (i in 0 until leftCount) {
-//            val y = verticalOffset + (vArea / 2 - captureRegionHeight / 2)
-//            verticalOffset += vArea
-//            //val x = width - captureRegionWidth /* - borderV*/ // <-- отступ справа
-//            positions.add(Position(0, y))
-//        }
-        var verticalOffset = vArea * leftCount
-        for (i in 0 until leftCount) {
-            val y = verticalOffset + (vArea / 2 - captureRegionHeight / 2)
-            verticalOffset -= vArea
-            positions.add(Position(0, y))
-        }
-
-        // области захвата сверху
-        horizontalOffset = 0
-        for (i in 0 until topCount) {
-            val x = width / topCount / 2 - captureRegionWidth / 2 + horizontalOffset
-            horizontalOffset += width / topCount
-            positions.add(Position(x, 0)) // y + borderH
-        }
-
-        // области захвата справа
-        vArea = (height - captureRegionHeight * 2) /* - borderH )*/ / rightCount
-        verticalOffset = vArea
-        for (i in 0 until rightCount) {
-            val y = verticalOffset + (vArea / 2 - captureRegionHeight / 2)
-            verticalOffset += vArea
-            val x = width - captureRegionWidth /* - borderV*/ // <-- отступ справа
-            positions.add(Position(x, y))
-        }
-
-        // области захвата снизу справа
-        horizontalOffset = 0
-        for (i in 0 until bottomCountR) {
-            val segment = hArea / bottomCountR
-            val x = width /* - borderV*/ - segment + (segment/2 - captureRegionWidth/2 - horizontalOffset) // <-- отступ справа
-            horizontalOffset += segment
-            val y = height - captureRegionHeight
-            positions.add(Position(x, y))
-        }
-
-        // на экранах уже 1600 пикселей крайние области выходят за границу
-        fitPositionsToScreen()
     }
 
     data class Position(
@@ -155,9 +123,7 @@ class CaptureConfig {
         fun defaultConfig(screenWidth: Int = 1920, screenHeight: Int = 1080): CaptureConfig {
             log.debug { "Create default configuration for ${screenWidth}x$screenHeight" }
             val result = CaptureConfig()
-            result.width = screenWidth
-            result.height = screenHeight
-            result.defaultConfig()
+            result.buildPositions(screenWidth, screenHeight)
             return result
         }
     }
