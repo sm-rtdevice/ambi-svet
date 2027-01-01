@@ -71,7 +71,7 @@ unzip -l screen/linux/build/libs/linux-0.0.1.jar | grep svetscreen
 ```bash
 echo $XDG_SESSION_TYPE   # должно быть wayland
 gradle :app:installDist
-./app/build/install/app/bin/app 0 --capture=native
+./app/build/install/app/bin/app capture --capture=native
 ```
 
 - При первом запуске система показывает диалог выбора монитора. Программа ждёт ответа до двух минут.

@@ -68,6 +68,19 @@ class ConfigsTest {
     }
 
     @Test
+    fun argumentsOverrideFile(@TempDir directory: Path) {
+        val file = load(directory, """{"connect":{"port":"COM3"},"output":{"fps":45}}""")
+
+        assertEquals(file, file.withArguments())
+
+        val config = file.withArguments(port = "auto", fps = 0, captureMethod = CaptureMethod.ROBOT)
+
+        assertTrue(config.connect.usesAutoPort())
+        assertNull(config.output.requestedFps)
+        assertEquals(CaptureMethod.ROBOT, config.capture.method)
+    }
+
+    @Test
     fun zeroFpsMeansNotSet(@TempDir directory: Path) {
         assertNull(load(directory, """{"output":{"fps":0}}""").output.requestedFps)
     }

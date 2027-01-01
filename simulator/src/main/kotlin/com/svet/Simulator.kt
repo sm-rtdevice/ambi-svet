@@ -1,7 +1,10 @@
 package com.svet
 
+import com.github.ajalt.clikt.core.CliktError
+import com.github.ajalt.clikt.core.UsageError
+import com.github.ajalt.clikt.core.parse
+import com.svet.cli.withDefaultCommand
 import com.svet.config.ConfigException
-import com.svet.config.ConfigFile
 import com.svet.config.OutputConfig
 import com.svet.config.SvetConfig
 import com.svet.engine.AudioAnalyzer
@@ -9,7 +12,6 @@ import com.svet.engine.ColorMusicGenerator
 import com.svet.engine.EqualizerVisualizer
 import com.svet.engine.FrameGenerator
 import com.svet.engine.ScreenAmbilightGenerator
-import com.svet.enums.CaptureMethod
 import com.svet.frame.CaptureConfigFrame
 import com.svet.frame.CaptureConfigPanel
 import com.svet.frame.EqualizerLayout
@@ -32,17 +34,12 @@ import kotlin.system.exitProcess
 
 private val log = KotlinLogging.logger {}
 
-private const val CAPTURE_MODE = "capture"
-private const val MUSIC_MODE = "music"
-private const val EQUALIZER_MODE = "equalizer"
-private const val ON_TOP_FLAG = "--on-top"
+internal const val CAPTURE_MODE = "capture"
+internal const val MUSIC_MODE = "music"
+internal const val EQUALIZER_MODE = "equalizer"
 
 /**
- * Отладка без ленты. Аргументы запуска: `capture` (по умолчанию), `music [чувствительность, дБ] [--on-top]`
- * или `equalizer [чувствительность, дБ] [--on-top]`.
- *
- * `--on-top` держит окна режимов music и equalizer поверх всех остальных.
- * `--capture=auto|native|robot` выбирает способ захвата экрана в режиме capture.
+ * Отладка без ленты. Команды `capture` (по умолчанию), `music` и `equalizer`, их опции показывает `--help`.
  */
 fun main(args: Array<String>) {
     log.info {
@@ -50,27 +47,28 @@ fun main(args: Array<String>) {
         else { "Ambient svet simulator started" }
     }
 
-    val params = args.filterNot { CaptureMethod.isFlag(it) }
-    val mode = params.firstOrNull()?.lowercase() ?: CAPTURE_MODE
-    if (mode != CAPTURE_MODE && mode != MUSIC_MODE && mode != EQUALIZER_MODE) {
-        log.warn { "Unknown mode '$mode'. Available: $CAPTURE_MODE, $MUSIC_MODE, $EQUALIZER_MODE" }
-        exitProcess(1)
-    }
-
-    val options = params.drop(1)
-    val alwaysOnTop = options.any { it.equals(ON_TOP_FLAG, ignoreCase = true) }
-    val sensitivityDb = options.firstNotNullOfOrNull { it.toDoubleOrNull() } ?: 0.0
-
-    val config = try {
-        ConfigFile.load()
+    val command = simulatorCommand()
+    try {
+        command.parse(withDefaultCommand(args, CAPTURE_MODE))
+    } catch (ex: CliktError) {
+        command.echoFormattedHelp(ex)
+        exitProcess(if (ex is UsageError) 2 else ex.statusCode)
     } catch (ex: ConfigException) {
         log.error { ex.message }
-        exitProcess(1)
+        exitProcess(2)
     }
+}
 
+/** Открывает окна предпросмотра в потоке Swing. */
+internal fun showPreview(
+    mode: String,
+    config: SvetConfig,
+    sensitivityDb: Double = 0.0,
+    alwaysOnTop: Boolean = false
+) {
     SwingUtilities.invokeLater {
         try {
-            startPreview(mode, args, config, sensitivityDb, alwaysOnTop)
+            startPreview(mode, config, sensitivityDb, alwaysOnTop)
         } catch (ex: Exception) {
             log.error(ex) { "Failed to start preview" }
             exitProcess(1)
@@ -80,7 +78,6 @@ fun main(args: Array<String>) {
 
 private fun startPreview(
     mode: String,
-    args: Array<String>,
     config: SvetConfig,
     sensitivityDb: Double,
     alwaysOnTop: Boolean
@@ -105,7 +102,7 @@ private fun startPreview(
     val fps = config.output.requestedFps ?: OutputConfig.DEFAULT_FPS
     val generator = TimedGenerator(
         music ?: ScreenAmbilightGenerator(
-            ScreenSources.open(CaptureMethod.resolve(args, config.capture.method), config.capture.frameWidth, fps),
+            ScreenSources.open(config.capture.method, config.capture.frameWidth, fps),
             requireNotNull(captureLayout)
         )
     )

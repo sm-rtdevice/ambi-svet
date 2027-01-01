@@ -10,6 +10,8 @@ kotlin-logging-jvm = "8.0.7"
 logback-classic = "1.6.10"
 # mapper
 jackson-databind = "2.23.1"
+# command line
+clikt = "5.2.1"
 # COM-port
 jserialcomm = "2.11.4"
 jtransforms = "3.2"
@@ -27,6 +29,8 @@ logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "lo
 # mapper
 jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson-databind" }
 jackson-module-kotlin = { module = "com.fasterxml.jackson.module:jackson-module-kotlin", version.ref = "jackson-databind" }
+# command line
+clikt-core = { module = "com.github.ajalt.clikt:clikt-core", version.ref = "clikt" }
 # COM-port
 jserialcomm = { module = "com.fazecast:jSerialComm", version.ref = "jserialcomm" }
 jtransforms = { module = "com.github.wendykierp:JTransforms", version.ref = "jtransforms" }

@@ -22,6 +22,8 @@ dependencies {
 
     implementation(libs.kotlin.logging.jvm)
     implementation(libs.logback.classic)
+
+    implementation(libs.clikt.core)
 }
 
 application {

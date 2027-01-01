@@ -12,15 +12,6 @@ import org.junit.jupiter.api.Test
 class ScreenSourceTest {
 
     @Test
-    fun flagOverridesConfiguration() {
-        assertEquals(CaptureMethod.ROBOT, CaptureMethod.resolve(arrayOf("0", "--capture=Robot"), CaptureMethod.NATIVE))
-        assertEquals(CaptureMethod.NATIVE, CaptureMethod.resolve(emptyArray(), CaptureMethod.NATIVE))
-        assertThrows(IllegalArgumentException::class.java) {
-            CaptureMethod.resolve(arrayOf("--capture"), CaptureMethod.AUTO)
-        }
-    }
-
-    @Test
     fun autoPrefersNativeAndFallsBackToRobot() {
         val native = provider("native") { FakeSource("native") }
         val broken = provider("broken") { error("no permission") }

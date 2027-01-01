@@ -70,7 +70,7 @@ unzip -l screen/macos/build/libs/macos-0.0.1.jar | grep svetscreen
 
 ```bash
 gradle :app:installDist
-./app/build/install/app/bin/app 0 --capture=native
+./app/build/install/app/bin/app capture --capture=native
 ```
 
 `--capture=native` не переключается на AWT Robot при ошибке, поэтому подходит для проверки.
