@@ -100,7 +100,6 @@
 | Библиотека | Версия | Контроллер | Лицензия |
 |---|---|---|---|
 | [FastLED](https://github.com/FastLED/FastLED) | 3.5.0 | Arduino Nano | MIT |
-| [NeoPixelBus](https://github.com/Makuna/NeoPixelBus) | 2.8.4 | ESP32-C3 | LGPL 3.0 |
 
 Репозиторий артефактов jSerialComm: https://mvnrepository.com/artifact/com.fazecast/jSerialComm.
 Примеры использования: https://github.com/Fazecast/jSerialComm/wiki.
@@ -194,8 +193,9 @@ app\build\install\app\bin\app.bat music
 **ESP32-C3**: скетч `ambient-controller/esp-32-c3/sketch/ambi_svet/ambi_svet.ino`.
 
 - плата `ESP32C3 Dev Module`;
-- ядро `esp32 by Espressif Systems` 3.3.x (с ядром 4.x NeoPixelBus не собирается);
-- библиотека `NeoPixelBus by Makuna` 2.8.4.
+- `Flash Mode` - `DIO`: в режиме QIO плата не загружается;
+- ядро `esp32 by Espressif Systems` 3.x;
+- сторонние библиотеки не нужны, лента управляется встроенным RMT.
 
 Для Windows драйвер моста CH340/CH341 лежит в `driver/CH341SER.7z`.
 

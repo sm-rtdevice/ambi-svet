@@ -11,8 +11,9 @@
 
   Arduino IDE:
    - плата "ESP32C3 Dev Module";
-   - ядро "esp32 by Espressif Systems" 3.3.x. С ядром 4.x NeoPixelBus не собирается;
-   - библиотека "NeoPixelBus by Makuna" 2.8.4.
+   - Flash Mode "DIO". В режиме QIO плата не загружается: GPIO12 и GPIO13 заняты светодиодами;
+   - ядро "esp32 by Espressif Systems" 3.x;
+   - сторонние библиотеки не нужны, лента управляется встроенным RMT.
 
   Формат пакета: [префикс: 3 байта] [hi] [lo] [chk = hi ^ lo ^ 0x55] [данные: hi*256+lo байт]
    - кадр:    "Ada" hi lo chk {r g b} * LED_COUNT
@@ -28,7 +29,6 @@
 */
 
 #include <EEPROM.h>
-#include <NeoPixelBus.h>
 
 //----------------------НАСТРОЙКИ-----------------------
 constexpr uint16_t LED_COUNT = 94;        // число светодиодов в ленте
@@ -74,15 +74,24 @@ constexpr size_t EEPROM_SIZE = 5;
 // переход длится столько же, сколько прошло между двумя последними кадрами, в этих пределах
 constexpr uint32_t TRANSITION_MIN_US = 10000;
 constexpr uint32_t TRANSITION_MAX_US = 100000;
-constexpr uint32_t TRANSITION_STEP_US = 4000;  // вывод кадра на 94 светодиода занимает около 3,1 мс
+constexpr uint32_t TRANSITION_STEP_US = 4000;  // вывод кадра на 94 светодиода занимает около 3 мс
+
+//----------------------СИГНАЛ ЛЕНТЫ-----------------------
+constexpr uint32_t LED_TICK_HZ = 10000000;     // один такт RMT равен 0,1 мкс
+constexpr uint16_t LED_SHORT_TICKS = 4;        // короткая часть бита, 0,4 мкс
+constexpr uint16_t LED_LONG_TICKS = 8;         // длинная часть бита, 0,8 мкс
+constexpr uint16_t LED_RESET_HALF_TICKS = 1500; // половина паузы фиксации кадра, всего 300 мкс
+constexpr size_t LED_SYMBOLS = LED_COUNT * 24 + 1;  // биты кадра и пауза
 
 //----------------------СОСТОЯНИЕ-----------------------
 constexpr size_t FRAME_SIZE = LED_COUNT * 3;
 constexpr size_t HEADER_SIZE = 3;                  // hi, lo, chk
 constexpr size_t PAYLOAD_MAX = 1 + FRAME_SIZE;     // код команды и кадр
 
-// RMT передаёт данные в фоне и не запрещает прерывания, поэтому приём по UART не останавливается
-NeoPixelBus<NeoGrbFeature, NeoEsp32Rmt0Ws2812xMethod> strip(LED_COUNT, LED_PIN);
+// RMT передаёт данные в фоне и не запрещает прерывания, поэтому приём по UART не останавливается.
+// Буфер нельзя менять, пока передача не закончена
+rmt_data_t ledSymbols[LED_SYMBOLS];
+bool stripDirty = false;          // цвета изменились и ещё не отправлены на ленту
 
 enum class RxState : uint8_t { PREFIX, HEADER, PAYLOAD };
 
@@ -119,7 +128,9 @@ void commitSettings();
 void sendIdentity();
 void showFrame(const uint8_t* colors);
 void updateTransition();
-void fillStrip();
+bool stripReady();
+void sendStrip();
+void encodeByte(uint8_t value, rmt_data_t*& symbol);
 void showImmediately(uint8_t r, uint8_t g, uint8_t b);
 void debugMessage(const char* message);
 
@@ -133,7 +144,9 @@ void setup() {
   EEPROM.begin(EEPROM_SIZE);
   smoothMode = EEPROM.read(ADDR_SMOOTH_MODE) == 1;
 
-  strip.Begin();
+  if (!rmtInit(LED_PIN, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_1, LED_TICK_HZ)) {
+    debugMessage("RMT init failed");
+  }
 
   // вспышки красным, зелёным и синим при запуске
   if (START_FLASHES) {
@@ -157,8 +170,8 @@ void setup() {
 void loop() {
   receive();
   updateTransition();
-  if (strip.IsDirty() && strip.CanShow()) {
-    strip.Show();
+  if (stripDirty && stripReady()) {
+    sendStrip();
   }
 }
 
@@ -297,7 +310,7 @@ void setSmoothMode(bool enabled) {
   if (!smoothMode && transitionActive) {
     transitionActive = false;
     memcpy(shownColors, toColors, FRAME_SIZE);
-    fillStrip();
+    stripDirty = true;
   }
   saveSetting(ADDR_SMOOTH_MODE, smoothMode);
 }
@@ -309,7 +322,7 @@ void saveSetting(int address, bool enabled) {
 
 // запись во flash идёт только при изменении значений и может занять десятки миллисекунд
 void commitSettings() {
-  while (!strip.CanShow()) {
+  while (!stripReady()) {
     yield();
   }
   EEPROM.commit();
@@ -347,12 +360,12 @@ void showFrame(const uint8_t* colors) {
   } else {
     transitionActive = false;
     memcpy(shownColors, toColors, FRAME_SIZE);
-    fillStrip();
+    stripDirty = true;
   }
 }
 
 void updateTransition() {
-  if (!transitionActive || !strip.CanShow()) return;
+  if (!transitionActive || !stripReady()) return;
 
   const uint32_t now = micros();
   if (now - lastStepUs < TRANSITION_STEP_US) return;
@@ -368,17 +381,46 @@ void updateTransition() {
     const int32_t from = fromColors[i];
     shownColors[i] = static_cast<uint8_t>(from + (toColors[i] - from) * progress / 256);
   }
-  fillStrip();
+  stripDirty = true;
 
   if (progress == 256) {
     transitionActive = false;
   }
 }
 
-void fillStrip() {
-  for (uint16_t i = 0; i < LED_COUNT; i++) {
-    const uint8_t* color = shownColors + i * 3;
-    strip.SetPixelColor(i, RgbColor(color[0], color[1], color[2]));
+bool stripReady() {
+  return rmtTransmitCompleted(LED_PIN);
+}
+
+// переводит shownColors в сигнал ленты и запускает передачу; вызывается только при stripReady()
+void sendStrip() {
+  rmt_data_t* symbol = ledSymbols;
+  for (size_t i = 0; i < FRAME_SIZE; i += 3) {
+    // порядок цветов ленты: G, R, B
+    encodeByte(shownColors[i + 1], symbol);
+    encodeByte(shownColors[i], symbol);
+    encodeByte(shownColors[i + 2], symbol);
+  }
+  // пауза, по которой светодиоды применяют кадр, передаётся вместе с ним
+  symbol->level0 = 0;
+  symbol->duration0 = LED_RESET_HALF_TICKS;
+  symbol->level1 = 0;
+  symbol->duration1 = LED_RESET_HALF_TICKS;
+
+  if (rmtWriteAsync(LED_PIN, ledSymbols, LED_SYMBOLS)) {
+    stripDirty = false;
+  }
+}
+
+// восемь бит, старшим вперёд
+void encodeByte(uint8_t value, rmt_data_t*& symbol) {
+  for (uint8_t mask = 0x80; mask != 0; mask >>= 1) {
+    const bool one = (value & mask) != 0;
+    symbol->level0 = 1;
+    symbol->duration0 = one ? LED_LONG_TICKS : LED_SHORT_TICKS;
+    symbol->level1 = 0;
+    symbol->duration1 = one ? LED_SHORT_TICKS : LED_LONG_TICKS;
+    symbol++;
   }
 }
 
@@ -390,8 +432,10 @@ void showImmediately(uint8_t r, uint8_t g, uint8_t b) {
     shownColors[i + 2] = b;
   }
   memcpy(toColors, shownColors, FRAME_SIZE);
-  fillStrip();
-  strip.Show();
+  while (!stripReady()) {
+    yield();
+  }
+  sendStrip();
 }
 
 void debugMessage(const char* message) {
