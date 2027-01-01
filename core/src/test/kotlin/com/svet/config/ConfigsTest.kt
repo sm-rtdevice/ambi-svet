@@ -3,6 +3,7 @@ package com.svet.config
 import com.svet.enums.CaptureMethod
 import com.svet.enums.OutputDirection
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -47,6 +48,19 @@ class ConfigsTest {
         ConfigFile.save(config, file)
 
         assertEquals(config, ConfigFile.load(file))
+    }
+
+    @Test
+    fun defaultFileIsCreatedOnce(@TempDir directory: Path) {
+        val file = directory.resolve("config").resolve("svet-config.json")
+
+        assertTrue(ConfigFile.createDefault(file))
+        assertEquals(SvetConfig(), ConfigFile.load(file))
+
+        Files.writeString(file, "{")
+
+        assertFalse(ConfigFile.createDefault(file))
+        assertEquals("{", Files.readString(file))
     }
 
     @Test

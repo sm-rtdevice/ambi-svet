@@ -63,6 +63,19 @@ object ConfigFile {
     }
 
     /**
+     * Создаёт файл со значениями по умолчанию, если его ещё нет. Существующий файл не изменяется и не проверяется.
+     *
+     * @param path файл конфигурации
+     * @return true, если файл создан
+     * @throws IOException файл не записан
+     */
+    fun createDefault(path: Path = defaultPath): Boolean {
+        if (Files.exists(path)) return false
+        save(SvetConfig(), path)
+        return true
+    }
+
+    /**
      * Записывает конфигурацию, создавая каталог при необходимости.
      *
      * @param config конфигурация

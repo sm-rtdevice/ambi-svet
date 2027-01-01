@@ -15,7 +15,13 @@ import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.restrictTo
 import com.svet.config.ConfigFile
 import com.svet.enums.CaptureMethod
+import com.svet.enums.ExitStatus
 import com.svet.program.Svet
+import io.github.oshai.kotlinlogging.KotlinLogging
+import java.io.IOException
+import kotlin.system.exitProcess
+
+private val log = KotlinLogging.logger {}
 
 /** Команда, выполняемая при запуске без имени команды. */
 const val DEFAULT_COMMAND = "capture"
@@ -33,7 +39,8 @@ fun ambiSvetCommand(): CoreCliktCommand = RootCommand().subcommands(
     ColorCommand(),
     StartupCommand(),
     SmoothCommand(),
-    InfoCommand()
+    InfoCommand(),
+    ConfigCommand().subcommands(ConfigInitCommand())
 )
 
 private class RootCommand : CoreCliktCommand("ambi-svet") {
@@ -139,4 +146,29 @@ private class SmoothCommand : DeviceCommand("smooth", "Smooth transition between
 private class InfoCommand : DeviceCommand("info", "Show controller details") {
 
     override fun run() = svet().deviceInfo()
+}
+
+private class ConfigCommand : CoreCliktCommand("config") {
+
+    override fun help(context: Context) = "Configuration file"
+
+    override fun run() = Unit
+}
+
+/** Конфигурацию не читает, поэтому работает и при ошибках в файле. */
+private class ConfigInitCommand : CoreCliktCommand("init") {
+
+    override fun help(context: Context) = "Create ${ConfigFile.defaultPath} with default values if it is missing"
+
+    override fun run() {
+        val path = ConfigFile.defaultPath.toAbsolutePath()
+        val created = try {
+            ConfigFile.createDefault(path)
+        } catch (ex: IOException) {
+            log.error { "Cannot create configuration $path: $ex" }
+            exitProcess(ExitStatus.INVALID_PARAM.status)
+        }
+        if (created) log.info { "Configuration with default values is created: $path" }
+        else log.info { "Configuration already exists, not changed: $path" }
+    }
 }
