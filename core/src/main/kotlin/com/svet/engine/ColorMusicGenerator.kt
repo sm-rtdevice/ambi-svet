@@ -1,5 +1,6 @@
 package com.svet.engine
 
+import com.svet.config.AudioConfig
 import com.svet.source.AudioCapturer
 
 /**
@@ -9,18 +10,18 @@ import com.svet.source.AudioCapturer
  *
  * @param capturer открытый источник звука
  * @param ledsCount количество светодиодов
- * @param sensitivityDb дополнительная чувствительность, дБ
+ * @param config настройки обработки звука
  * @param visualizer раскладка спектра по кадру
  * @property inputLevelDb уровень сигнала с микрофона, dBFS
  */
 class ColorMusicGenerator(
     private val capturer: AudioCapturer,
     ledsCount: Int,
-    sensitivityDb: Double = 0.0,
+    config: AudioConfig = AudioConfig(),
     private val visualizer: SpectrumRenderer = SpectrumVisualizer(ledsCount)
 ) : FrameGenerator, AutoCloseable {
 
-    private val analyzer = AudioAnalyzer(capturer.sampleCount, sensitivityDb = sensitivityDb)
+    private val analyzer = AudioAnalyzer(capturer.sampleCount, config = config)
     private val samples = DoubleArray(capturer.sampleCount)
     private var levels = FloatArray(AudioAnalyzer.bands.size)
 

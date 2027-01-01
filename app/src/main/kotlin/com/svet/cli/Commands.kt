@@ -5,7 +5,6 @@ import com.github.ajalt.clikt.core.CoreCliktCommand
 import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.options.check
-import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.choice
@@ -65,8 +64,11 @@ private abstract class DeviceCommand(name: String, private val description: Stri
     override fun help(context: Context) = description
 
     /** Читает конфигурацию и накладывает на неё аргументы запуска. */
-    protected fun svet(fps: Int? = null, captureMethod: CaptureMethod? = null): Svet =
-        Svet(ConfigFile.load().withArguments(port, fps, captureMethod))
+    protected fun svet(
+        fps: Int? = null,
+        captureMethod: CaptureMethod? = null,
+        sensitivityDb: Double? = null
+    ): Svet = Svet(ConfigFile.load().withArguments(port, fps, captureMethod, sensitivityDb))
 }
 
 /** Команда, выводящая кадры с заданной частотой. */
@@ -89,10 +91,9 @@ private class MusicCommand : PipelineCommand("music", "Color music from the micr
 
     private val sensitivityDb by option("--sensitivity", help = "Sensitivity correction, dB")
         .double()
-        .default(0.0)
         .check("must be a finite number") { it.isFinite() }
 
-    override fun run() = svet(fps).music(sensitivityDb)
+    override fun run() = svet(fps, sensitivityDb = sensitivityDb).music()
 }
 
 private class RandomCommand : PipelineCommand("random", "Random colors of minimal brightness") {

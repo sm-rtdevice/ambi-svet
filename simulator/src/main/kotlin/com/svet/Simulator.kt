@@ -63,12 +63,11 @@ fun main(args: Array<String>) {
 internal fun showPreview(
     mode: String,
     config: SvetConfig,
-    sensitivityDb: Double = 0.0,
     alwaysOnTop: Boolean = false
 ) {
     SwingUtilities.invokeLater {
         try {
-            startPreview(mode, config, sensitivityDb, alwaysOnTop)
+            startPreview(mode, config, alwaysOnTop)
         } catch (ex: Exception) {
             log.error(ex) { "Failed to start preview" }
             exitProcess(1)
@@ -79,7 +78,6 @@ internal fun showPreview(
 private fun startPreview(
     mode: String,
     config: SvetConfig,
-    sensitivityDb: Double,
     alwaysOnTop: Boolean
 ) {
     val equalizerArea = if (mode == EQUALIZER_MODE) usableScreenArea() else null
@@ -89,9 +87,9 @@ private fun startPreview(
 
     val music = when {
         equalizer != null -> ColorMusicGenerator(
-            AudioCapturer().apply { open() }, frameSize, sensitivityDb, EqualizerVisualizer(equalizer.rows)
+            AudioCapturer().apply { open() }, frameSize, config.audio, EqualizerVisualizer(equalizer.rows)
         )
-        mode == MUSIC_MODE -> ColorMusicGenerator(AudioCapturer().apply { open() }, frameSize, sensitivityDb)
+        mode == MUSIC_MODE -> ColorMusicGenerator(AudioCapturer().apply { open() }, frameSize, config.audio)
         else -> null
     }
     val captureLayout = if (mode == CAPTURE_MODE) {

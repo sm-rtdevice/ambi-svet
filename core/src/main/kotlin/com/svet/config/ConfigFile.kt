@@ -143,6 +143,14 @@ object ConfigFile {
             check(smoothing > 0 && smoothing <= 1) { "output.smoothing must be greater than 0 and not above 1: $smoothing" }
         }
 
+        with(config.audio) {
+            check(sensitivityDb.isFinite()) { "audio.sensitivityDb must be a finite number: $sensitivityDb" }
+            check(gateThresholdDb.isFinite()) { "audio.gateThresholdDb must be a finite number: $gateThresholdDb" }
+            check(floorDb.isFinite() && ceilDb.isFinite() && floorDb < ceilDb) {
+                "audio.floorDb must be below audio.ceilDb: $floorDb, $ceilDb"
+            }
+        }
+
         return errors
     }
 }

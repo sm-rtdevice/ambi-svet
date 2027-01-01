@@ -70,9 +70,9 @@ object AudioProcessor {
     }
 
     // Шумоподавление
-    fun noiseGate(inputDb: Double, state: AudioState): Double {
+    fun noiseGate(inputDb: Double, state: AudioState, thresholdDb: Double = GATE_THRESHOLD_DB): Double {
         val gateTargetDb =
-            if (inputDb < GATE_THRESHOLD_DB) -((GATE_THRESHOLD_DB - inputDb).coerceAtMost(GATE_RANGE_DB)) else 0.0
+            if (inputDb < thresholdDb) -((thresholdDb - inputDb).coerceAtMost(GATE_RANGE_DB)) else 0.0
         val gateSpeed = if (gateTargetDb < state.gate.attenuationDb) GATE_ATTACK else GATE_RELEASE
         state.gate.attenuationDb += (gateTargetDb - state.gate.attenuationDb) * gateSpeed
         return toGain(state.gate.attenuationDb)

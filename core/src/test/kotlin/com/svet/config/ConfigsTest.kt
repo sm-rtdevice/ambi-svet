@@ -82,6 +82,18 @@ class ConfigsTest {
     }
 
     @Test
+    fun audioSettingsAreRead(@TempDir directory: Path) {
+        val file = load(
+            directory,
+            """{"audio":{"sensitivityDb":6,"floorDb":-70,"ceilDb":-30,"gateThresholdDb":-55}}"""
+        )
+
+        assertEquals(AudioConfig(6.0, -70.0, -30.0, -55.0), file.audio)
+        assertEquals(6.0, file.withArguments().audio.sensitivityDb)
+        assertEquals(0.0, file.withArguments(sensitivityDb = 0.0).audio.sensitivityDb)
+    }
+
+    @Test
     fun argumentsOverrideFile(@TempDir directory: Path) {
         val file = load(directory, """{"connect":{"port":"COM3"},"output":{"fps":45}}""")
 
@@ -116,6 +128,10 @@ class ConfigsTest {
             """{"output":{"brightness":null}}""",
             """{"output":{"gamma":0}}""",
             """{"output":{"smoothing":0}}""",
+            """{"audio":{"floorDb":-25,"ceilDb":-60}}""",
+            """{"audio":{"ceilDb":-60}}""",
+            """{"audio":{"sensitivityDb":1e999}}""",
+            """{"audio":{"gateThresholdDb":null}}""",
             """{"capture":{"method":"fast"}}""",
             """{"strip":{"topCount":-1}}""",
             """{"capture":{"positions":[{"x":0,"y":0}]}}""",

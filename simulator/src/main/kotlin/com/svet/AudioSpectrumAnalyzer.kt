@@ -1,5 +1,6 @@
 package com.svet
 
+import com.svet.config.ConfigFile
 import com.svet.engine.AudioAnalyzer
 import com.svet.source.AudioCapturer
 import java.util.concurrent.atomic.AtomicBoolean
@@ -7,10 +8,11 @@ import kotlin.concurrent.thread
 
 /**
  * Отладка звукового тракта: выводит уровни частотных полос (0..99) одной строкой до нажатия Enter.
+ * Настройки берутся из секции `audio` файла конфигурации.
  */
 fun main() {
     val capturer = AudioCapturer()
-    val analyzer = AudioAnalyzer(capturer.sampleCount)
+    val analyzer = AudioAnalyzer(capturer.sampleCount, config = ConfigFile.load().audio)
     val samples = DoubleArray(capturer.sampleCount)
     capturer.open()
 

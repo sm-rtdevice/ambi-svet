@@ -42,13 +42,9 @@ class Svet(private val config: SvetConfig) {
         }
     }
 
-    /**
-     * Цветомузыка с микрофона.
-     *
-     * @param sensitivityDb поправка чувствительности, дБ
-     */
-    fun music(sensitivityDb: Double) = runPipeline(ledsCount) {
-        ColorMusicGenerator(AudioCapturer().apply { open() }, ledsCount, sensitivityDb)
+    /** Цветомузыка с микрофона. */
+    fun music() = runPipeline(ledsCount) {
+        ColorMusicGenerator(AudioCapturer().apply { open() }, ledsCount, config.audio)
     }
 
     /** Случайные цвета минимальной яркости. */

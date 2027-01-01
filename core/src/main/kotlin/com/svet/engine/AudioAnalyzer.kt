@@ -2,13 +2,11 @@ package com.svet.engine
 
 import com.svet.audio.AudioProcessor
 import com.svet.audio.AudioState
-import com.svet.audio.FilterConst.CEIL_DB
 import com.svet.audio.FilterConst.EMA_ATTACK
 import com.svet.audio.FilterConst.EMA_RELEASE
-import com.svet.audio.FilterConst.FLOOR_DB
-import com.svet.audio.FilterConst.GATE_THRESHOLD_DB
 import com.svet.audio.FilterConst.HIGH_TILT_DB_PER_OCTAVE
 import com.svet.audio.FilterConst.SAMPLE_RATE
+import com.svet.config.AudioConfig
 import org.jtransforms.fft.DoubleFFT_1D
 import kotlin.math.log2
 import kotlin.math.log10
@@ -22,13 +20,13 @@ import kotlin.math.min
  *
  * @param hopSize количество новых отсчётов на один вызов [analyze]; окно вдвое больше и равно степени двойки
  * @param windowFunction оконная функция по размеру окна, например [AudioProcessor.initHannWindow]
- * @param sensitivityDb дополнительный подъём уровней полос, дБ: больше - чувствительнее
+ * @param config чувствительность, диапазон уровней и порог шума
  * @property inputLevelDb уровень последнего блока с микрофона, dBFS (до усиления)
  */
 class AudioAnalyzer(
     private val hopSize: Int,
     windowFunction: (Int) -> DoubleArray = AudioProcessor::initHammingWindow,
-    private val sensitivityDb: Double = 0.0
+    private val config: AudioConfig = AudioConfig()
 ) {
 
     @Volatile
@@ -74,9 +72,9 @@ class AudioAnalyzer(
         inputLevelDb = inputDb
         // в тишине усиление не растёт, иначе AGC поднимает шум микрофона
         val agcGain =
-            if (inputDb < GATE_THRESHOLD_DB) AudioProcessor.toGain(state.agc.gainDb)
+            if (inputDb < config.gateThresholdDb) AudioProcessor.toGain(state.agc.gainDb)
             else AudioProcessor.automaticGainControl(inputDb, state)
-        val gain = agcGain * AudioProcessor.noiseGate(inputDb, state)
+        val gain = agcGain * AudioProcessor.noiseGate(inputDb, state, config.gateThresholdDb)
 
         for (i in 0 until windowSize) {
             fftData[2 * i] = history[i] * window[i] * gain
@@ -91,8 +89,8 @@ class AudioAnalyzer(
                 val im = fftData[2 * k + 1] * amplitudeScale
                 power += re * re + im * im
             }
-            val bandDb = 10 * log10(power + 1e-12) + tiltDb[i] + sensitivityDb
-            val target = ((bandDb - FLOOR_DB) / (CEIL_DB - FLOOR_DB)).coerceIn(0.0, 1.0).toFloat()
+            val bandDb = 10 * log10(power + 1e-12) + tiltDb[i] + config.sensitivityDb
+            val target = ((bandDb - config.floorDb) / (config.ceilDb - config.floorDb)).coerceIn(0.0, 1.0).toFloat()
             val alpha = if (target > levels[i]) EMA_ATTACK else EMA_RELEASE
             levels[i] += (target - levels[i]) * alpha.toFloat()
         }

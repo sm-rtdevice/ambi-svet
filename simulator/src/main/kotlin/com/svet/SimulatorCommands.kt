@@ -4,7 +4,6 @@ import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.CoreCliktCommand
 import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.clikt.parameters.options.check
-import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.double
@@ -48,8 +47,8 @@ private abstract class PreviewCommand(
     override fun help(context: Context) = description
 
     /** Читает конфигурацию и накладывает на неё аргументы запуска. */
-    protected fun config(captureMethod: CaptureMethod? = null): SvetConfig =
-        ConfigFile.load().withArguments(fps = fps, captureMethod = captureMethod)
+    protected fun config(captureMethod: CaptureMethod? = null, sensitivityDb: Double? = null): SvetConfig =
+        ConfigFile.load().withArguments(fps = fps, captureMethod = captureMethod, sensitivityDb = sensitivityDb)
 }
 
 private class CapturePreviewCommand : PreviewCommand(CAPTURE_MODE, "Capture regions and LED colors") {
@@ -64,10 +63,9 @@ private class MusicPreviewCommand(mode: String, description: String) : PreviewCo
 
     private val sensitivityDb by option("--sensitivity", help = "Sensitivity correction, dB")
         .double()
-        .default(0.0)
         .check("must be a finite number") { it.isFinite() }
 
     private val alwaysOnTop by option("--on-top", help = "Keep windows above all others").flag()
 
-    override fun run() = showPreview(mode, config(), sensitivityDb, alwaysOnTop)
+    override fun run() = showPreview(mode, config(sensitivityDb = sensitivityDb), alwaysOnTop)
 }

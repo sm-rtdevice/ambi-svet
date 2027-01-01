@@ -2,6 +2,7 @@ package com.svet.engine
 
 import com.svet.audio.AudioProcessor
 import com.svet.audio.FilterConst.SAMPLE_RATE
+import com.svet.config.AudioConfig
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -40,6 +41,17 @@ class SpectrumTest {
     @Test
     fun toneRaisesItsBandWithHannWindow() {
         assertToneRaisesItsBand(AudioAnalyzer(hopSize, AudioProcessor::initHannWindow))
+    }
+
+    @Test
+    fun levelRangeComesFromConfig() {
+        // тон намного ниже floorDb: полоса остаётся погашенной
+        val analyzer = AudioAnalyzer(hopSize, config = AudioConfig(floorDb = 20.0, ceilDb = 40.0))
+        val samples = DoubleArray(hopSize) { 0.1 * sin(2 * PI * 875.0 * it / SAMPLE_RATE) }
+
+        repeat(20) { analyzer.analyze(samples) }
+
+        assertTrue(analyzer.analyze(samples).all { it == 0f })
     }
 
     private fun assertToneRaisesItsBand(analyzer: AudioAnalyzer) {
